@@ -4,7 +4,7 @@ A plugin for [Lyrion Music Server](https://lyrion.org). The Cassette applet show
 
 - **Albums:** label in the cover's colours, with a small cover picture, or with the cover between the reels
 - **Playlists and mixes:** one of three handwriting fonts
-- **Screen:** how long after a stop it goes black
+- **Screen:** how long the cassette stays after a stop; then the screensaver chosen on the player under "When stopped" comes (a clock, for example), or black
 
 A choice takes effect at once, there is no Save button. English, German and Dutch.
 
@@ -26,6 +26,7 @@ The settings are player preferences, `plugin.cassette:NAME`. The applet subscrib
 | `tools/test_chain.sh` | Inside that server: page request, plugin, applet in SqueezePlay. Needs the applet's folder |
 | `tools/test_page.py` | Taps on the page in headless Chromium |
 | `tools/test_material.py` | The same settings in Material Skin, under Extra settings |
+| `tools/test_saver.sh` | In `test_server.sh`: what SqueezePlay shows after a stop (cassette, then clock or black) |
 | `tools/package.sh VERSION` | Builds `dist/Cassette_VERSION.zip` and `repo.xml` from the current commit, on a build branch |
 | `tools/release.sh` | Takes the last build over to `master` |
 | `tools/make_font_samples.py` | Draws the font samples of the page |

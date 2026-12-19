@@ -59,19 +59,24 @@ PLUGIN_CASSETTE_MIXTAPES
 	NL	Afspeellijsten en mixen
 
 PLUGIN_CASSETTE_SCREEN
-	DE	Bildschirm schwarz nach dem Stopp
-	EN	Screen goes black after a stop
-	NL	Scherm zwart na het stoppen
+	DE	Kassette bleibt nach dem Stopp
+	EN	Cassette stays after a stop
+	NL	Cassette blijft na het stoppen
+
+PLUGIN_CASSETTE_AFTER
+	DE	Danach kommt der Bildschirmschoner, der am Player unter „Wenn angehalten“ gewählt ist, zum Beispiel eine Uhr. Ist dort die Kassette gewählt, wird der Bildschirm schwarz.
+	EN	Then comes the screensaver chosen on the player under “When stopped”, a clock for example. If the cassette is chosen there, the screen goes black.
+	NL	Daarna komt de schermbeveiliging die op de speler bij ‘Wanneer gestopt’ is gekozen, bijvoorbeeld een klok. Is daar de cassette gekozen, dan wordt het scherm zwart.
 
 PLUGIN_CASSETTE_MINUTES
 	DE	min
 	EN	min
 	NL	min
 
-PLUGIN_CASSETTE_NEVER
-	DE	Nie
-	EN	Never
-	NL	Nooit
+PLUGIN_CASSETTE_ALWAYS
+	DE	Immer
+	EN	Always
+	NL	Altijd
 
 PLUGIN_CASSETTE_STANDARD
 	DE	Zurück zum Standard
