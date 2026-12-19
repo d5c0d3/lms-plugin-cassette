@@ -8,11 +8,6 @@ PLUGIN_CASSETTE_DESC
 	EN	Settings for the Cassette applet, the cassette on the screen of a Jivelite player.
 	NL	Instellingen voor de Cassette-applet, de cassette op het scherm van een Jivelite-speler.
 
-PLUGIN_CASSETTE_OPEN
-	DE	Kassetten-Einstellungen öffnen
-	EN	Open the Cassette settings
-	NL	Cassette-instellingen openen
-
 PLUGIN_CASSETTE_ON
 	DE	Verbunden
 	EN	Connected

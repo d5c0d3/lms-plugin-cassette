@@ -11,6 +11,13 @@
 @media (prefers-color-scheme: light) {
 	:root { --bg:#f1f2ee; --card:#fff; --text:#1f2523; --soft:#5a6661; --line:#cbd2cd; --accent:#2f7d60; --warn:#a64d12 }
 }
+/* among the player settings: the colours of the skin around it, no name of its own */
+:root.dark { --card:#2b3330; --text:#eef1ee; --soft:#a9b5af; --line:#46524d; --accent:#7cc4a6; --warn:#f0a36b }
+:root.light { --card:#fff; --text:#1f2523; --soft:#5a6661; --line:#cbd2cd; --accent:#2f7d60; --warn:#a64d12 }
+.inside { --bg:transparent }
+.inside :is(#title, #who, #players) { display:none }
+.inside main { margin:0; padding-top:4px; padding-bottom:16px }
+.inside section { margin-top:18px }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, Roboto, sans-serif }
@@ -98,8 +105,15 @@ let sends = 0;               // taps so far: an answer asked for before one is o
 let sending = false;
 const waiting = new Map();   // player and setting -> the request still to send
 
-// inside Material, whose own bar shows the name
-$("title").hidden = window.self !== window.top;
+// Among the player settings (settings/player.html): that page has the name and the
+// choice of the player. The frame gets the height of the content, the content the
+// brightness of the skin.
+if (new URLSearchParams(location.search).get("in") === "settings" && window.frameElement) {
+	const frame = window.frameElement, root = document.documentElement;
+	const rgb = parent.getComputedStyle(frame.parentNode).color.match(/[\d.]+/g).map(Number);
+	root.classList.add("inside", rgb[0] + rgb[1] + rgb[2] > 382 ? "dark" : "light");
+	new ResizeObserver(() => { frame.style.height = document.querySelector("main").offsetHeight + "px"; }).observe(document.querySelector("main"));
+}
 
 async function ask(cmd) {
 	const r = await fetch("/jsonrpc.js", { method: "POST", headers: { "Content-Type": "application/json" },

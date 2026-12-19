@@ -79,7 +79,7 @@ try:
     check("server gone: a note", t.js("!$('noserver').hidden || !$('notsaved').hidden"), True)
     t.send("Page.navigate", url=BASE + "/plugins/Cassette/settings/player.html?playerid=" + player()["id"])
     t.until("document.readyState", "complete")
-    check("entry in the player settings", t.js("document.querySelector('a[href*=\"Cassette/index\"]')?.target"), "_blank")
+    check("entry in the player settings", t.until("document.getElementById('cassettePage')?.contentDocument?.getElementById('settings')?.hidden", False), False)
     check("no script errors", t.errors, [])
 finally:
     chrome.terminate()

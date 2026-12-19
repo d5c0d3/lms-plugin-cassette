@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""The way to the page through Material Skin: player settings, the row "Cassette", a tap on the page.
+"""The way to the page through Material Skin: player settings, Extra settings, Cassette in the drop-down, a tap.
 
-The row shows the page by a way that Material does not document (pageQuery in Plugin.pm),
-so run this after every update of Material. It takes the Material that this PC's Lyrion has.
+It takes the Material that this PC's Lyrion has.
 Needs the test server with a player: tools/test_server.sh tools/test_chain.sh ../BoomBox 25
 Usage: test_material.py OUT_DIR
 """
@@ -31,8 +30,6 @@ def main():
         time.sleep(0.3)
     me = tp.player()["id"]
     tp.lyrion("pref", "wizardDone", "1")
-    rows = [i for i in tp.lyrion("menu", "items", "0", "500", "direct:1", player=me)["item_loop"] if i.get("node") == "settingsPlayer"]
-    tp.check("one row, for this player", [(r["text"], r["actions"]["go"]["player"]) for r in rows], [("Cassette", [me])])
 
     home = tempfile.mkdtemp(dir=pathlib.Path.home(), prefix="cassette-page-test-")
     chromium = subprocess.Popen(["chromium", "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={home}",
@@ -53,26 +50,30 @@ def main():
             t.until(f'!!document.querySelector("#app")?.__vue__ && !!{STORE}.player', True, 10)
             time.sleep(1)
             t.js(f'bus.$emit("dlg.open", "playersettings", {STORE}.player); 0')
-            find = '[...document.querySelectorAll("#player-settings button")].find(b => b.textContent.trim() == "Cassette")'
-            tp.check(f"{name}: row in the player settings", t.until(f"!!{find}", True, 5), True)
-            t.js(f"{find}.scrollIntoView(); 0")
-            time.sleep(0.5)
-            t.picture(f"material-{name}-row.png")
-            x, y = json.loads(t.js(f"(b => JSON.stringify([b.x + b.width / 2, b.y + b.height / 2]))({find}.getBoundingClientRect())"))
-            press(t, x, y)
-            frame = 'document.querySelector("#player-settings-plugin-list iframe")'
+            find = '[...document.querySelectorAll("#player-settings button")].find(b => b.textContent.trim().endsWith("Extra settings"))'
+            t.until(f"!!{find}", True, 5)
+            t.js(f"{find}.click(); 0")
+            outer = '[...document.querySelectorAll("iframe")].find(f => f.src.includes("settings/player/basic"))'
+            choice = f'[...({outer}?.contentDocument?.querySelectorAll("select") || [])].find(s => [...s.options].some(o => o.text == "Cassette"))'
+            tp.check(f"{name}: Cassette in the drop-down", t.until(f"!!{choice}", True, 8), True)
+            time.sleep(0.7)
+            t.js(f'(s => {{ s.value = [...s.options].find(o => o.text == "Cassette").value; s.dispatchEvent(new Event("change", {{bubbles: true}})) }})({choice}); 0')
+            outer = '[...document.querySelectorAll("iframe")].find(f => f.contentDocument?.getElementById("cassettePage"))'
+            t.until(f"!!{outer}", True, 5)
+            frame = f'{outer}.contentDocument.getElementById("cassettePage")'
             page = f"{frame}?.contentDocument"
-            tp.check(f"{name}: opens the page, with the player", t.until(f'{page}?.getElementById("name")?.textContent', "Test box", 5), "Test box")
-            # exactly the window below the title bar, and nothing to scroll sideways
-            tp.check(f"{name}: fills the window", t.js(
-                f'(f => {{ const b = document.getElementById("psp-toolbar").getBoundingClientRect(); const d = {page}.documentElement;'
-                ' return JSON.stringify([f.x, Math.abs(f.y - b.bottom) <= 1, f.width, f.bottom, d.scrollWidth <= d.clientWidth]) })'
-                f"({frame}.getBoundingClientRect())"), json.dumps([0, True, w, h, True], separators=(",", ":")))
+            tp.check(f"{name}: shows the settings", t.until(f'{page}?.getElementById("settings")?.hidden', False, 5), False)
+            time.sleep(0.5)
+            tp.check(f"{name}: whole page in view of its frame", t.js(
+                f"(d => d.scrollHeight <= d.clientHeight && d.scrollWidth <= d.clientWidth)({page}.documentElement)"), True)
+            tp.check(f"{name}: no save button", t.js(
+                f'(e => !!e && e.offsetParent !== null)({outer}.contentDocument.getElementById("saveSettings"))'), False)
+            t.picture(f"material-{name}-top.png")
             value = "1" if name == "phone" else "30"
             at = json.loads(t.js(
-                f'(f => {{ const e = {page}.querySelector("[data-name=blankAfterStop] [data-value=\'{value}\']"); e.scrollIntoView({{block: "center"}});'
-                ' const b = e.getBoundingClientRect(); return JSON.stringify([f.x + b.x + b.width / 2, f.y + b.y + b.height / 2]) })'
-                f"({frame}.getBoundingClientRect())"))
+                f'(f => {{ const o = {outer}.getBoundingClientRect(); const e = {page}.querySelector("[data-name=blankAfterStop] [data-value=\'{value}\']"); e.scrollIntoView({{block: "center"}});'
+                f' const b = e.getBoundingClientRect(); f = {frame}.getBoundingClientRect();'
+                ' return JSON.stringify([o.x + f.x + b.x + b.width / 2, o.y + f.y + b.y + b.height / 2]) })()'))
             press(t, *at)
             end = time.time() + 3
             while tp.player()["blankAfterStop"] != value and time.time() < end:
