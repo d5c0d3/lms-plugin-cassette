@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<extension>
+	<id>66f70142-b94e-47fc-86e8-604c52596580</id>
+	<name>PLUGIN_CASSETTE_NAME</name>
+	<description>PLUGIN_CASSETTE_DESC</description>
+	<creator>d5c0d3</creator>
+	<version>0.1.0</version>
+	<module>Plugins::Cassette::Plugin</module>
+	<optionsURL>plugins/Cassette/index.html</optionsURL>
+	<category>tools</category>
+	<targetApplication>
+		<minVersion>8.4</minVersion>
+		<maxVersion>*</maxVersion>
+	</targetApplication>
+</extension>

@@ -1,0 +1,66 @@
+#!/bin/sh
+# Page request -> plugin -> applet, inside tools/test_server.sh, with SqueezePlay as the player.
+#   tools/test_server.sh tools/test_chain.sh [APPLET_REPO] [KEEP_SECONDS]
+# SqueezePlay opens a small window (its SDL has no working windowless mode), without sound, with its own settings folder (work/squeezeplay).
+set -eu
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BOX=${1:-$ROOT/../BoomBox}
+KEEP=${2:-0}
+H="$ROOT/work/squeezeplay"
+U="$H/.squeezeplay/userpath"
+rm -rf "$H"
+mkdir -p "$U/applets/Cassette/images" "$U/applets/Cassette/fonts" "$U/settings"
+cp "$BOX"/applet/Cassette/*.lua "$BOX/applet/Cassette/strings.txt" "$U/applets/Cassette/"
+cp "$BOX"/art/tape/*.png "$U/applets/Cassette/images/"
+cp "$BOX"/art/fonts/*.ttf "$U/applets/Cassette/fonts/"
+ID=02:00:00:00:00:01
+echo 'settings = {setupDone=true,}' > "$U/settings/SetupWelcome.lua"
+echo 'settings = {skin="WQVGAsmallSkin",}' > "$U/settings/SelectSkin.lua"
+echo 'settings = {locale="EN",}' > "$U/settings/SetupLanguage.lua"
+UUID=$(curl -s http://127.0.0.1:9000/jsonrpc.js -d '{"id":1,"method":"slim.request","params":["",["serverstatus",0,1]]}' \
+	| python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["uuid"])')
+SERVER="squeezeNetwork=false,serverUuid=\"$UUID\",serverName=\"test\",serverInit={ip=\"10.9.9.1\",},playerInit={name=\"Test box\",model=\"squeezeplay\",},"
+echo "settings = {mac=\"$ID\",uuid=\"0123456789abcdef0123456789abcdef\",}" > "$U/settings/DesktopJive.lua"
+echo "settings = {playerId=\"$ID\",currentPlayer=\"$ID\",$SERVER}" > "$U/settings/SlimDiscovery.lua"
+echo "settings = {enableAudio=1,powerState=\"on\",volume=0,captureVolume=0,$SERVER}" > "$U/settings/Playback.lua"
+echo 'settings = {poll={["10.9.9.1"]="10.9.9.1",},}' > "$U/settings/ChooseMusicSource.lua"
+echo 'settings = {font="caveat",albumStyle="cover",blankAfterStop=300000,}' > "$U/settings/Cassette.lua"
+rm -f /tmp/cassette_errors.log
+( cd /opt/squeezeplay/bin && exec env HOME="$H" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" LD_LIBRARY_PATH=/opt/squeezeplay/lib \
+	SQUEEZEPLAY_NOEFFECTS=1 ./jive ) > "$H/jive.log" 2>&1 &
+JIVE=$!
+trap 'kill $JIVE 2>/dev/null || true' EXIT
+q() { curl -s -m 5 http://127.0.0.1:9000/jsonrpc.js -d "{\"id\":1,\"method\":\"slim.request\",\"params\":$1}" || true; echo; }   # refused: no reply
+fails=0
+check() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: $2, expected $3"; fails=$((fails+1)); fi; }
+field() { q '["",["cassette","players"]]' | python3 -c "import json,sys; p=(json.load(sys.stdin)['result'].get('players_loop') or [{}])[0]; print(p.get('$1',''))"; }
+local_() { sed -n "s/.*$1=\"\{0,1\}\([a-z0-9]*\).*/\1/p" "$U/settings/Cassette.lua"; }
+
+n=0; while [ -z "$(field blankAfterStop)" ] && [ $n -lt 30 ]; do sleep 0.5; n=$((n+1)); done
+sleep 1
+P=$(field id)
+if [ -z "$P" ]; then echo "FAIL  the applet did not report"; q '["",["serverstatus",0,9]]'; tail -30 "$H/jive.log"; exit 1; fi
+echo "player $P after about $((n/2)) s"
+check "Lyrion got the applet's own font" "$(field font)" caveat
+check "Lyrion got the applet's own time" "$(field blankAfterStop)" 5
+t0=$(date +%s%N)
+q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:font\",\"value:kalam\"]]" > /dev/null
+n=0; while [ "$(local_ font)" != kalam ] && [ $n -lt 80 ]; do sleep 0.05; n=$((n+1)); done
+check "font set from the page reaches the applet" "$(local_ font)" kalam
+echo "      after $(( ($(date +%s%N) - t0) / 1000000 )) ms"
+q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:font\",\"value:nonsense\"]]" > /dev/null
+q "[\"$P\",[\"playerpref\",\"plugin.cassette:font\",\"nonsense\"]]" > /dev/null
+check "nonsense refused, both ways" "$(field font)" kalam
+q "[\"$P\",[\"playerpref\",\"plugin.cassette:albumStyle\",\"thumb\"]]" > /dev/null
+check "playerpref, as the applet's menu sends it" "$(field albumStyle)" thumb
+check "entry among the player settings" \
+	"$(curl -s "http://127.0.0.1:9000/settings/player/basic.html?playerid=$P" | grep -c '"PLUGIN_CASSETTE_NAME"')" 1
+check "its link to the page" "$(curl -s "http://127.0.0.1:9000/plugins/Cassette/settings/player.html?playerid=$P" | grep -c 'plugins/Cassette/index.html?id=')" 1
+sleep "$KEEP"
+kill $JIVE; wait $JIVE 2>/dev/null || true
+n=0; while [ "$(field connected)" != 0 ] && [ $n -lt 20 ]; do sleep 0.5; n=$((n+1)); done
+check "switched off: still listed, as off" "$(field connected)" 0
+q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:blankAfterStop\",\"value:0\"]]" > /dev/null
+check "a change while off is kept" "$(field blankAfterStop)" 0
+check "no applet errors" "$(cat /tmp/cassette_errors.log 2>/dev/null)" ""
+[ $fails = 0 ] && echo "all ok" || { echo "$fails FAILED"; exit 1; }

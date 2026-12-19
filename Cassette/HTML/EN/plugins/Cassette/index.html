@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f2523">
+<title>[% "PLUGIN_CASSETTE_NAME" | string %]</title>
+<link rel="icon" href="[% webroot %]plugins/Cassette/html/icon.svg" type="image/svg+xml">
+<style>
+:root { --bg:#1f2523; --card:#2b3330; --text:#eef1ee; --soft:#a9b5af; --line:#46524d; --accent:#7cc4a6; --warn:#f0a36b }
+@media (prefers-color-scheme: light) {
+	:root { --bg:#f1f2ee; --card:#fff; --text:#1f2523; --soft:#5a6661; --line:#cbd2cd; --accent:#2f7d60; --warn:#a64d12 }
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, Roboto, sans-serif }
+main { max-width:620px; margin:0 auto; padding:20px 16px 48px }
+h1 { font-size:26px; margin:0 }
+h2 { font-size:17px; margin:0 }
+#who { color:var(--soft); margin:2px 0 0 }
+#who b { color:var(--text); font-weight:600 }
+#players { margin:12px 0 0; width:100%; min-height:48px; padding:0 12px; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px }
+section { margin-top:30px }
+.head { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px }
+.std { font:inherit; font-size:14px; color:var(--accent); background:none; border:0; min-height:44px; padding:0 4px; cursor:pointer; text-align:right }
+.choices { display:grid; gap:10px }
+.three { grid-template-columns:repeat(3, 1fr) }
+.five { grid-template-columns:repeat(5, 1fr); gap:8px }
+.pick { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; width:100%; min-height:48px; padding:8px; font:inherit; font-size:14px; line-height:1.3; color:var(--text); background:var(--card); border:2px solid var(--line); border-radius:12px; cursor:pointer }
+.pick[aria-checked=true] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); font-weight:600 }
+.pick svg { display:block; width:100%; height:auto; margin-bottom:8px; border-radius:5px }
+.paper { display:block; width:100%; background:#ebe6da; border-radius:6px }
+.paper img { display:block; width:100%; max-width:260px; height:auto; margin:auto }
+.five .pick { padding:8px 2px; justify-content:center }
+.five small { display:block; color:var(--soft); font-weight:400 }
+button:focus-visible, select:focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+.off button { opacity:.75 }
+#note { position:fixed; left:16px; right:16px; bottom:16px; max-width:588px; margin:auto; padding:14px 16px; background:var(--card); color:var(--warn); border:1px solid var(--warn); border-radius:10px }
+#empty { margin-top:30px; color:var(--soft) }
+@media (max-width:430px) { .fonts { grid-template-columns:1fr } .paper img { max-width:220px } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+	<defs>
+		<g id="reel"><circle r="12" fill="#e9e6df"/><circle r="7" fill="#26292b"/></g>
+		<g id="art"><rect width="24" height="24" fill="#f3e3c3"/><circle cx="12" cy="10" r="6" fill="#d9793d"/><path d="M0 24V17L8 12 14 17 18 14 24 18V24Z" fill="#255b63"/></g>
+	</defs>
+</svg>
+<main>
+	<h1>[% "PLUGIN_CASSETTE_NAME" | string %]</h1>
+	<p id="who" hidden><b id="name"></b> &middot; <span id="on">[% "PLUGIN_CASSETTE_ON" | string %]</span><span id="away" hidden>[% "PLUGIN_CASSETTE_OFF" | string %]</span></p>
+	<select id="players" aria-label="Player" hidden></select>
+	<p id="empty" hidden>[% "PLUGIN_CASSETTE_NONE" | string %]</p>
+
+	<div id="settings" hidden>
+	<section>
+		<div class="head"><h2 id="h1">[% "PLUGIN_CASSETTE_ALBUMS" | string %]</h2><button class="std" data-std="albumStyle">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="choices three" role="radiogroup" aria-labelledby="h1" data-name="albumStyle">
+			<button class="pick" role="radio" data-value="cover">
+				<svg viewBox="0 0 120 80" aria-hidden="true"><rect width="120" height="80" fill="#255b63"/><rect y="27" width="120" height="22" fill="#d9793d"/><rect x="12" y="23" width="96" height="30" rx="4" fill="#26292b"/><use href="#reel" x="31" y="38"/><use href="#reel" x="89" y="38"/><rect x="30" y="12" width="60" height="5" fill="#f1ece0"/><rect x="36" y="62" width="48" height="5" fill="#f1ece0"/></svg>
+				[% "PLUGIN_CASSETTE_STYLE_COVER" | string %]</button>
+			<button class="pick" role="radio" data-value="thumb">
+				<svg viewBox="0 0 120 80" aria-hidden="true"><rect width="120" height="80" fill="#ebe6da"/><rect y="27" width="120" height="22" fill="#b3713f"/><use href="#art" transform="translate(3 2) scale(.8)"/><use href="#art" transform="translate(98 2) scale(.8)"/><rect x="12" y="23" width="96" height="30" rx="4" fill="#26292b"/><use href="#reel" x="31" y="38"/><use href="#reel" x="89" y="38"/><rect x="32" y="12" width="56" height="5" fill="#333"/><rect x="36" y="62" width="48" height="5" fill="#333"/></svg>
+				[% "PLUGIN_CASSETTE_STYLE_THUMB" | string %]</button>
+			<button class="pick" role="radio" data-value="nowindow">
+				<svg viewBox="0 0 120 80" aria-hidden="true"><rect width="120" height="80" fill="#255b63"/><rect y="27" width="120" height="22" fill="#d9793d"/><use href="#reel" x="28" y="38"/><use href="#reel" x="92" y="38"/><use href="#art" transform="translate(45 23) scale(1.25)"/><rect x="30" y="12" width="60" height="5" fill="#f1ece0"/><rect x="36" y="62" width="48" height="5" fill="#f1ece0"/></svg>
+				[% "PLUGIN_CASSETTE_STYLE_NOWINDOW" | string %]</button>
+		</div>
+	</section>
+
+	<section>
+		<div class="head"><h2 id="h2">[% "PLUGIN_CASSETTE_MIXTAPES" | string %]</h2><button class="std" data-std="font">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="choices three fonts" role="radiogroup" aria-labelledby="h2" data-name="font">
+			<button class="pick" role="radio" data-value="marker" aria-label="Permanent Marker"><span class="paper"><img src="[% webroot %]plugins/Cassette/html/font-marker.png" width="400" height="96" alt=""></span></button>
+			<button class="pick" role="radio" data-value="kalam" aria-label="Kalam"><span class="paper"><img src="[% webroot %]plugins/Cassette/html/font-kalam.png" width="400" height="96" alt=""></span></button>
+			<button class="pick" role="radio" data-value="caveat" aria-label="Caveat"><span class="paper"><img src="[% webroot %]plugins/Cassette/html/font-caveat.png" width="400" height="96" alt=""></span></button>
+		</div>
+	</section>
+
+	<section>
+		<div class="head"><h2 id="h3">[% "PLUGIN_CASSETTE_SCREEN" | string %]</h2><button class="std" data-std="blankAfterStop">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="choices five" role="radiogroup" aria-labelledby="h3" data-name="blankAfterStop">
+			[% FOREACH m IN [1, 5, 10, 30] %]<button class="pick" role="radio" data-value="[% m %]">[% m %]<small>[% "PLUGIN_CASSETTE_MINUTES" | string %]</small></button>
+			[% END %]<button class="pick" role="radio" data-value="0">[% "PLUGIN_CASSETTE_NEVER" | string %]</button>
+		</div>
+	</section>
+	</div>
+</main>
+<div id="note" role="alert" hidden><span id="noserver" hidden>[% "PLUGIN_CASSETTE_NOSERVER" | string %]</span><span id="notsaved" hidden>[% "PLUGIN_CASSETTE_NOTSAVED" | string %]</span></div>
+
+<script>
+"use strict";
+const STANDARD = { albumStyle: "cover", font: "marker", blankAfterStop: "10" };
+const $ = id => document.getElementById(id);
+let players = [], current = new URLSearchParams(location.search).get("id");
+let sends = 0;               // taps so far: an answer asked for before one is old
+let sending = false;
+const waiting = new Map();   // player and setting -> the request still to send
+
+async function ask(cmd) {
+	const r = await fetch("/jsonrpc.js", { method: "POST", headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ id: 1, method: "slim.request", params: ["", cmd] }), signal: AbortSignal.timeout(8000) });
+	if (!r.ok) throw new Error(r.status);
+	return (await r.json()).result || {};
+}
+
+function note(which) {
+	$("note").hidden = !which;
+	$("noserver").hidden = which !== "noserver";
+	$("notsaved").hidden = which !== "notsaved";
+}
+
+function show() {
+	const p = players.find(x => x.id === current) || players[0];
+	$("empty").hidden = !!p;
+	$("who").hidden = $("settings").hidden = !p;
+	$("players").hidden = players.length < 2;
+	if (!p) return;
+	current = p.id;
+	$("name").textContent = p.name;
+	$("on").hidden = !p.connected;
+	$("away").hidden = !!p.connected;
+	$("players").replaceChildren(...players.map(x => new Option(x.name, x.id, false, x.id === current)));
+	for (const group of document.querySelectorAll("[data-name]")) {
+		const value = String(p[group.dataset.name]);
+		for (const b of group.children) {
+			const on = b.dataset.value === value;
+			b.setAttribute("aria-checked", on);
+			b.tabIndex = on ? 0 : -1;
+		}
+		document.querySelector(`[data-std=${group.dataset.name}]`).hidden = value === STANDARD[group.dataset.name];
+	}
+}
+
+async function load() {
+	const at = sends;
+	try {
+		const r = await ask(["cassette", "players"]);
+		if (sending || at !== sends) return;
+		players = r.players_loop || [];
+		if (!$("noserver").hidden) note();
+		show();
+	} catch (e) { note("noserver"); }
+}
+
+// Taps are sent one after another (side by side they could overtake each other),
+// and of several taps on one setting only the last.
+function set(name, value) {
+	const p = players.find(x => x.id === current);
+	if (!p || String(p[name]) === value) return;
+	p[name] = value;          // shown at once; load() brings the true state
+	sends++;
+	show(); note();
+	waiting.set(p.id + " " + name, ["cassette", "set", "player:" + p.id, "name:" + name, "value:" + value]);
+	if (!sending) send();
+}
+
+async function send() {
+	let ok = true;
+	sending = true;
+	while (waiting.size) {
+		const [key, cmd] = waiting.entries().next().value;
+		waiting.delete(key);
+		try { await ask(cmd); } catch (e) { ok = false; }
+	}
+	sending = false;
+	await load();
+	if (!ok) note("notsaved");
+}
+
+document.addEventListener("click", e => {
+	const pick = e.target.closest(".pick"), std = e.target.closest(".std");
+	if (pick) set(pick.parentNode.dataset.name, pick.dataset.value);
+	if (std) set(std.dataset.std, STANDARD[std.dataset.std]);
+});
+// arrow keys within a group, as for radio buttons
+document.addEventListener("keydown", e => {
+	const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+	if (!step || !e.target.matches(".pick")) return;
+	e.preventDefault();
+	const all = [...e.target.parentNode.children];
+	const next = all[(all.indexOf(e.target) + step + all.length) % all.length];
+	next.focus(); next.click();
+});
+$("players").addEventListener("change", e => { current = e.target.value; show(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 5000);
+load();
+</script>
+</body>
+</html>

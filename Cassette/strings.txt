@@ -1,0 +1,84 @@
+PLUGIN_CASSETTE_NAME
+	DE	Kassette
+	EN	Cassette
+	NL	Cassette
+
+PLUGIN_CASSETTE_DESC
+	DE	Einstellungen für das Cassette-Applet, die Kassette auf dem Bildschirm eines Jivelite-Players.
+	EN	Settings for the Cassette applet, the cassette on the screen of a Jivelite player.
+	NL	Instellingen voor de Cassette-applet, de cassette op het scherm van een Jivelite-speler.
+
+PLUGIN_CASSETTE_OPEN
+	DE	Kassetten-Einstellungen öffnen
+	EN	Open the Cassette settings
+	NL	Cassette-instellingen openen
+
+PLUGIN_CASSETTE_ON
+	DE	Verbunden
+	EN	Connected
+	NL	Verbonden
+
+PLUGIN_CASSETTE_OFF
+	DE	Ausgeschaltet. Änderungen gelten ab dem nächsten Einschalten.
+	EN	Switched off. Changes apply when it is switched on.
+	NL	Uitgeschakeld. Wijzigingen gelden na het inschakelen.
+
+PLUGIN_CASSETTE_NONE
+	DE	Noch kein Player mit dem Cassette-Applet hat sich gemeldet. Schalte ihn ein, dann erscheint er hier.
+	EN	No player with the Cassette applet has reported yet. Switch it on and it appears here.
+	NL	Er heeft zich nog geen speler met de Cassette-applet gemeld. Zet hem aan, dan verschijnt hij hier.
+
+PLUGIN_CASSETTE_NOSERVER
+	DE	Der Server antwortet nicht.
+	EN	The server does not answer.
+	NL	De server antwoordt niet.
+
+PLUGIN_CASSETTE_NOTSAVED
+	DE	Nicht gespeichert, bitte noch einmal versuchen.
+	EN	Not saved, please try again.
+	NL	Niet opgeslagen, probeer het nog eens.
+
+PLUGIN_CASSETTE_ALBUMS
+	DE	Alben
+	EN	Albums
+	NL	Albums
+
+PLUGIN_CASSETTE_STYLE_COVER
+	DE	Farben des Covers
+	EN	Cover colours
+	NL	Kleuren van de hoes
+
+PLUGIN_CASSETTE_STYLE_THUMB
+	DE	Kleines Coverbild
+	EN	Small cover picture
+	NL	Kleine hoesafbeelding
+
+PLUGIN_CASSETTE_STYLE_NOWINDOW
+	DE	Cover zwischen den Spulen
+	EN	Cover between the reels
+	NL	Hoes tussen de spoelen
+
+PLUGIN_CASSETTE_MIXTAPES
+	DE	Playlists und Mixe
+	EN	Playlists and mixes
+	NL	Afspeellijsten en mixen
+
+PLUGIN_CASSETTE_SCREEN
+	DE	Bildschirm schwarz nach dem Stopp
+	EN	Screen goes black after a stop
+	NL	Scherm zwart na het stoppen
+
+PLUGIN_CASSETTE_MINUTES
+	DE	min
+	EN	min
+	NL	min
+
+PLUGIN_CASSETTE_NEVER
+	DE	Nie
+	EN	Never
+	NL	Nooit
+
+PLUGIN_CASSETTE_STANDARD
+	DE	Zurück zum Standard
+	EN	Back to standard
+	NL	Terug naar standaard

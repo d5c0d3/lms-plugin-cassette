@@ -1,0 +1,7 @@
+[% PROCESS settings/header.html %]
+
+	[% WRAPPER setting title="PLUGIN_CASSETTE_NAME" desc="PLUGIN_CASSETTE_DESC" %]
+		<a href="[% webroot %]plugins/Cassette/index.html?id=[% playerid | uri %]" target="_blank">[% "PLUGIN_CASSETTE_OPEN" | string %]</a>
+	[% END %]
+
+[% PROCESS settings/footer.html %]
