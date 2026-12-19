@@ -4,7 +4,7 @@ package Plugins::Cassette::Settings;
 # - plugins/Cassette/index.html, the settings page itself, made for a phone.
 #   It needs no player in its address, so it can sit on a home screen.
 # - an entry among the player settings (in Material: Extra settings), shown
-#   only for players with the applet. It holds nothing but a link to the page.
+#   only for players with the applet. It shows the same page in a frame.
 
 use strict;
 

@@ -1,7 +1,6 @@
-[% PROCESS settings/header.html %]
+[% nosubmit = 1; PROCESS settings/header.html %]
 
-	[% WRAPPER setting title="PLUGIN_CASSETTE_NAME" desc="PLUGIN_CASSETTE_DESC" %]
-		<a href="[% webroot %]plugins/Cassette/index.html?id=[% playerid | uri %]" target="_blank">[% "PLUGIN_CASSETTE_OPEN" | string %]</a>
-	[% END %]
+	[%# the page itself, as high as its content; its choices count at once, so there is nothing to save %]
+	<iframe id="cassettePage" title="[% "PLUGIN_CASSETTE_NAME" | string %]" src="[% webroot %]plugins/Cassette/index.html?id=[% playerid | uri %]&amp;in=settings" style="display:block; width:100%; max-width:652px; height:640px; border:0"></iframe>
 
 [% PROCESS settings/footer.html %]
