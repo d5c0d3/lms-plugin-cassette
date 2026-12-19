@@ -3,7 +3,7 @@ package Plugins::Cassette::Plugin;
 # Settings of the Cassette applet (a cassette on a Jivelite screen), kept on
 # the server so that a phone can change them.
 #
-# The values are player preferences plugin.cassette:NAME. Three requests:
+# The values are player preferences plugin.cassette:NAME. Four requests:
 #
 #   PLAYERID cassette settings [applet:N] [subscribe:S]
 #       from the applet: the values that are set. applet:N says "this player
@@ -14,11 +14,14 @@ package Plugins::Cassette::Plugin;
 #   cassette set player:ID name:NAME value:VALUE
 #       from the page. Works for a player that is switched off too: unlike
 #       "playerpref" it needs no connected player.
+#   PLAYERID cassette page
+#       from Material: the page as an item of a list, see pageQuery.
 
 use strict;
 
 use base qw(Slim::Plugin::Base);
 
+use Slim::Control::Jive;
 use Slim::Control::Request;
 use Slim::Player::Client;
 use Slim::Utils::Log;
@@ -60,6 +63,7 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch( [ 'cassette', 'settings' ], [ 1, 1, 1, \&settingsQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'players' ],  [ 0, 1, 1, \&playersQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'set' ],      [ 0, 0, 1, \&setCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'page', '_index', '_quantity' ], [ 1, 1, 1, \&pageQuery ] );
 
 	if (main::WEBUI) {
 		require Plugins::Cassette::Settings;
@@ -69,22 +73,50 @@ sub initPlugin {
 	$class->SUPER::initPlugin(@_);
 }
 
-# Once all plugins are loaded: an entry of our own in Material's main menu. Its
-# list of player pages (Extra settings) hides the link in a drop-down.
-sub postinitPlugin {
+sub postinitPlugin { _materialRow() }
+
+# A row of our own in Material's player settings, under Extra settings, for
+# the players that have the applet. Material takes its rows from the players'
+# menu: the items of the node "settingsPlayer". The players themselves have no
+# such node and leave the item out.
+sub _materialRow {
 	return if !main::WEBUI;
 
-	my $register = Plugins::MaterialSkin::Plugin->can('registerCustomAction') || return;
+	my @ids = map { $_->{clientid} } grep { $_->get('applet') } $prefs->allClients;
+	return if !@ids;
 
-	eval {
-		$register->( 'settings', {
-			title  => string('PLUGIN_CASSETTE_NAME'),
-			icon   => 'voicemail',               # two reels
-			iframe => '/plugins/Cassette/index.html',
-		} );
-	};
+	# the same id again replaces the item
+	Slim::Control::Jive::registerPluginMenu( [ {
+		id      => 'pluginCassetteSettings',
+		node    => 'settingsPlayer',
+		weight  => 100,
+		text    => string('PLUGIN_CASSETTE_NAME'),
+		icon    => 'plugins/Cassette/html/icon.svg',
+		actions => { go => { cmd => [ 'cassette', 'page' ], player => \@ids } },
+	} ] );
+}
 
-	$log->error("No entry in Material's menu: $@") if $@;
+# What Material shows behind that row: a list, here with one text in it. Material
+# puts a text in as HTML, so the text can be a frame with our page, over the whole
+# window below the title bar. Not a documented way: tools/test_material.py tries it.
+sub pageQuery {
+	my $request = shift;
+
+	if ( $request->isNotQuery( [ ['cassette'], ['page'] ] ) ) {
+		$request->setStatusBadDispatch();
+		return;
+	}
+
+	my $bar = 'var(--main-toolbar-height, 48px)';
+
+	$request->addResult( 'count',  1 );
+	$request->addResult( 'offset', 0 );
+	$request->setResultLoopHash( 'item_loop', 0, {
+		type => 'text',
+		text => '<iframe src="/plugins/Cassette/index.html?id=' . $request->client->id . '"'
+			. " style=\"position:fixed; left:0; top:$bar; width:100%; height:calc(100% - $bar); border:0\"></iframe>",
+	} );
+	$request->setStatusDone();
 }
 
 sub _allowed {
@@ -112,7 +144,11 @@ sub settingsQuery {
 	my $cprefs = $prefs->client( $request->client );
 
 	if ( my $applet = $request->getParam('applet') ) {
-		$cprefs->set( 'applet', $applet ) if $applet =~ /^\d+$/;
+		if ( $applet =~ /^\d+$/ ) {
+			my $new = !$cprefs->get('applet');
+			$cprefs->set( 'applet', $applet );
+			_materialRow() if $new;
+		}
 	}
 
 	for my $name ( sort keys %VALUES ) {
