@@ -26,6 +26,7 @@ The settings are player preferences, `plugin.cassette:NAME`. The applet subscrib
 | `tools/test_chain.sh` | Inside that server: page request, plugin, applet in SqueezePlay. Needs the applet's folder |
 | `tools/test_page.py` | Taps on the page in headless Chromium |
 | `tools/package.sh VERSION` | Builds `dist/Cassette_VERSION.zip` and `repo.xml` from the current commit, on a build branch |
+| `tools/release.sh` | Takes the last build over to `master` |
 | `tools/make_font_samples.py` | Draws the font samples of the page |
 
 `master` holds released versions, `v1-buildout` the test builds. Use only one of the two addresses on a server: Lyrion takes the higher version of both.
