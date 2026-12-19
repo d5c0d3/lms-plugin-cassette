@@ -152,6 +152,8 @@ try:
     t.send("Page.navigate", url=BASE + "/plugins/Cassette/settings/player.html?playerid=" + player()["id"])
     t.until("document.readyState", "complete")
     check("entry in the player settings", t.js("document.querySelector('a[href*=\"Cassette/index\"]')?.target"), "_blank")
+    got = json.loads(lyrion("material-skin", "plugin-actions").get("actions", "{}"))
+    check("entry in Material's menu", [a["iframe"] for a in got.get("settings", [])], ["/plugins/Cassette/index.html"])
     check("no script errors", t.errors, [])
 finally:
     chrome.terminate()

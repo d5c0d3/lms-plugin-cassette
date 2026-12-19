@@ -1,5 +1,5 @@
 #!/bin/sh
-# A throwaway Lyrion with only this plugin, from the installed Lyrion package.
+# A throwaway Lyrion with only this plugin (and Material Skin, if installed), from the installed Lyrion package.
 #
 # Runs in its own network namespace with its own settings and cache (work/test-server),
 # so it meets neither the real server on this PC, nor its library, nor any player.
@@ -13,6 +13,8 @@ W="$ROOT/work/test-server"
 mkdir -p "$W/prefs" "$W/log" "$W/cache/InstalledPlugins/Plugins"
 rm -f "$W/prefs/plugin/cassette.prefs"     # every run starts without settings
 ln -sfn "$ROOT/Cassette" "$W/cache/InstalledPlugins/Plugins/Cassette"
+MATERIAL=/var/lib/squeezeboxserver/cache/InstalledPlugins/Plugins/MaterialSkin
+[ ! -d $MATERIAL ] || ln -sfn $MATERIAL "$W/cache/InstalledPlugins/Plugins/MaterialSkin"   # the menu entry
 export W
 [ $# -gt 0 ] || set -- sleep infinity
 python3 "$ROOT/tools/relay.py" tcp 9010 unix "$W/http.sock" & RELAY=$!

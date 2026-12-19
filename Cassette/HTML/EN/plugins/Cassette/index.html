@@ -48,7 +48,7 @@ button:focus-visible, select:focus-visible { outline:3px solid var(--accent); ou
 	</defs>
 </svg>
 <main>
-	<h1>[% "PLUGIN_CASSETTE_NAME" | string %]</h1>
+	<h1 id="title">[% "PLUGIN_CASSETTE_NAME" | string %]</h1>
 	<p id="who" hidden><b id="name"></b> &middot; <span id="on">[% "PLUGIN_CASSETTE_ON" | string %]</span><span id="away" hidden>[% "PLUGIN_CASSETTE_OFF" | string %]</span></p>
 	<select id="players" aria-label="Player" hidden></select>
 	<p id="empty" hidden>[% "PLUGIN_CASSETTE_NONE" | string %]</p>
@@ -97,6 +97,9 @@ let players = [], current = new URLSearchParams(location.search).get("id");
 let sends = 0;               // taps so far: an answer asked for before one is old
 let sending = false;
 const waiting = new Map();   // player and setting -> the request still to send
+
+// inside Material, whose own bar shows the name
+$("title").hidden = window.self !== window.top;
 
 async function ask(cmd) {
 	const r = await fetch("/jsonrpc.js", { method: "POST", headers: { "Content-Type": "application/json" },
