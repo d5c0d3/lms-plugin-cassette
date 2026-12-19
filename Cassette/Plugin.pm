@@ -24,6 +24,7 @@ use Slim::Player::Client;
 use Slim::Utils::Log;
 use Slim::Utils::Prefs;
 use Slim::Utils::Prefs::Client;
+use Slim::Utils::Strings qw(string);
 
 use constant NAMESPACE => 'plugin.cassette';
 
@@ -66,6 +67,24 @@ sub initPlugin {
 	}
 
 	$class->SUPER::initPlugin(@_);
+}
+
+# Once all plugins are loaded: an entry of our own in Material's main menu. Its
+# list of player pages (Extra settings) hides the link in a drop-down.
+sub postinitPlugin {
+	return if !main::WEBUI;
+
+	my $register = Plugins::MaterialSkin::Plugin->can('registerCustomAction') || return;
+
+	eval {
+		$register->( 'settings', {
+			title  => string('PLUGIN_CASSETTE_NAME'),
+			icon   => 'voicemail',               # two reels
+			iframe => '/plugins/Cassette/index.html',
+		} );
+	};
+
+	$log->error("No entry in Material's menu: $@") if $@;
 }
 
 sub _allowed {

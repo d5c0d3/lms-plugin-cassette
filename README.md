@@ -12,7 +12,7 @@ A choice takes effect at once, there is no Save button. English, German and Dutc
 
 ## Where the page is
 
-`http://YOUR-SERVER:9000/plugins/Cassette/index.html`, also linked from the player's settings (in Material Skin: Player settings → Extra settings → Cassette). In the phone's browser it can be added to the home screen. It lists every player whose applet has reported to the server; a player that is switched off takes the changes over when it comes back.
+`http://YOUR-SERVER:9000/plugins/Cassette/index.html`, also in Material Skin's main menu under Settings, and in the list of the player's settings pages (in Material: Extra settings, the drop-down at the top). In the phone's browser it can be added to the home screen. It lists every player whose applet has reported to the server; a player that is switched off takes the changes over when it comes back.
 
 ## How it works
 
