@@ -55,6 +55,14 @@ try:
         t.until("document.querySelector('#settings')?.hidden === false")
         check(f"text in {lang}", t.js("document.querySelector('.std').textContent"), want)
         check(f"nothing wider than the phone in {lang}", t.js("document.documentElement.scrollWidth"), 412)
+        cramped = "[...document.querySelectorAll('button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map(b => b.innerText).join()"
+        for w in (360, 412):
+            t.send("Emulation.setDeviceMetricsOverride", width=w, height=900, deviceScaleFactor=2, mobile=True)
+            t.js("openTab('lights'); $('picker').hidden = false")
+            check(f"no text cut off at {w} px, lights in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
+            t.js("openTab('cassette')")
+            check(f"no text cut off at {w} px, cassette in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
+        t.js("$('picker').hidden = true")
         t.js("Promise.all([...document.images].map(i => i.decode().catch(() => 0))).then(() => 1)")
         t.picture(f"page-{lang}.png")
     check("name of the player", t.js("$('name').textContent"), "Test box")
@@ -84,8 +92,8 @@ try:
     def answers(n):                       # no Pico here: say for it which entry runs
         lyrion("cassette", "state", f"fx:{n}", player=player()["id"])
 
-    check("the entries", t.js("[...document.querySelectorAll('#effects .fx span:not(.ring)')].map(x => x.innerText.replace('\\n', ' ')).join()"),
-          "Bar Cover,Sparkle Cover,Flow Beats 1 and 3,Bar Green to red")
+    check("the entries", t.js("[...document.querySelectorAll('#effects .fx span')].map(x => x.innerText.replace('\\n', ' ')).join()"),
+          "Bar Cover,Sparkle Cover,Flow Beats 1 and 3,Bar Meter")
     for i, name, want in ((0, "Bar", "bar"), (1, "Sparkle", "sparkle,covers"), (2, "Flow", "flow")):
         t.js(row % (i, "fx") + ".click()")
         time.sleep(0.6)
@@ -93,8 +101,8 @@ try:
         answers(i + 1)
         check(f"settings of {name}", (t.js("$('ownName').textContent"), t.js(own)), (name, want))
     t.js("$('add').click()")
-    check("choice of effects", t.js("document.querySelectorAll('#picker button').length"), 11)
-    check("every effect and entry has its ring", t.js("[...document.querySelectorAll('#lights .ring')].filter(x => x.querySelectorAll('circle').length === 25).length"), 4 + 11 + 5)
+    check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 11)
+    check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => LOOPS[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 11 + 5 + 2 + 2)     # the four of the combined effects: once one is selected
     t.picture("lights-add.png")
     t.js("document.querySelector('[data-add=bar]').click()")
     time.sleep(0.8)
@@ -107,42 +115,70 @@ try:
     t.js("$('add').click(); document.querySelector('[data-add=layer-flow]').click()")
     time.sleep(0.8)
     answers(6)
-    check("six at most", t.js("$('add').hidden"), True)
+    check("six at most", t.js("!$('add') && $('picker').hidden"), True)
     check("settings of a layer effect", t.js(own), "combined,covers")
+    check("its colours have their rings", t.js("[...document.querySelectorAll('[data-opt=combined] canvas')].map(c => c.dataset.ring in LOOPS && c.dataset.ring).join()"),
+          "layer-flow/album,layer-flow/rainbow,layer-flow/warm,layer-flow/evening")
     t.js("document.querySelector('[data-opt=combined] [data-value=rainbow]').click()")
     check("not from the cover: nothing about covers", t.js(own), "combined")
     check("nothing wider than the phone: six entries", t.js("document.documentElement.scrollWidth"), 412)
     t.picture("lights-six.png")
     time.sleep(0.6)
 
-    def drag(a, b):                       # with a finger, by the handle
+    def finger(kind, x=None, y=None):
+        t.send("Input.dispatchTouchEvent", type="touch" + kind, touchPoints=[] if x is None else [{"x": x, "y": y}])
+
+    def drag(a, b, hold=0.5):             # a finger holds tile a and takes it to tile b
         t.js("scrollTo(0, 0)")
-        at = [json.loads(t.js("JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(%s.getBoundingClientRect()))" % (row % (i, "grip")))) for i in (a, b)]
-        (x, y0), (_, y1) = at
-        t.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y0}])
+        (x0, y0), (x1, y1) = [json.loads(t.js("JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(%s.getBoundingClientRect()))" % (row % (i, "fx")))) for i in (a, b)]
+        finger("Start", x0, y0)
+        time.sleep(hold)
         for k in range(1, 9):
-            t.send("Input.dispatchTouchEvent", type="touchMove", touchPoints=[{"x": x, "y": y0 + (y1 - y0) * k / 8}])
-            if k == 5 and b > a:
+            finger("Move", x0 + (x1 - x0) * k / 8, y0 + (y1 - y0) * k / 8)
+            if k == 5 and b > a and hold:
                 t.picture("lights-drag.png")
-        t.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+        finger("End")
         time.sleep(0.8)
 
     t.send("Emulation.setTouchEmulationEnabled", enabled=True)
+    was = player()["lightsRound"]
+    drag(3, 0, 0)
+    check("a quick swipe over the tiles scrolls, the order stays", (player()["lightsRound"], t.js("scrollY > 20")), (was, True))
     drag(0, 3)
-    check("dragged down", player()["lightsRound"], "sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm,layer-flow/rainbow/near")
+    check("held and dragged to the next row", player()["lightsRound"], "sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm,layer-flow/rainbow/near")
+    check("the page did not scroll with it", t.js("scrollY"), 0)
     drag(5, 0)
-    check("dragged up, still the running one", (player()["lightsRound"], t.js(here)),
+    check("dragged to the front, still the running one", (player()["lightsRound"], t.js(here)),
           ("layer-flow/rainbow/near,sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm", 0))
     answers(1)
-    t.js(row % (0, "grip") + ".focus()")
-    t.js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))")
+    t.js("$('later').click()")
     time.sleep(0.6)
-    check("arrow key", player()["lightsRound"][:35], "sparkle/album/near,layer-flow/rainb")
+    check("button: later", (player()["lightsRound"][:35], t.js(here)), ("sparkle/album/near,layer-flow/rainb", 1))
     answers(2)
-    t.js(row % (0, "out") + ".click()")
+    t.js("$('earlier').click()")
     time.sleep(0.6)
-    check("removed", (player()["lightsRound"], t.js(here)), ("layer-flow/rainbow/near,flow/one,bar/meter,bar/album,bar/warm", 0))
+    check("button: earlier, first now", (player()["lightsRound"][:35], t.js("$('earlier').disabled")), ("layer-flow/rainbow/near,sparkle/alb", True))
     answers(1)
+    t.js(row % (1, "fx") + ".click()")
+    time.sleep(0.6)
+    answers(2)
+    t.js("$('out').click()")
+    time.sleep(0.6)
+    check("removed", (player()["lightsRound"], t.js(here)), ("layer-flow/rainbow/near,flow/one,bar/meter,bar/album,bar/warm", 1))
+    answers(2)
+    check("the woofers show the running effect", t.js("[...document.querySelectorAll('.woofer canvas')].map(c => c.dataset.ring).join()"), "flow/one,flow/one")
+    t.js("window.f0 = document.querySelector('.woofer canvas').toDataURL()")
+    time.sleep(0.4)
+    check("the rings move", t.js("f0 !== document.querySelector('.woofer canvas').toDataURL()"), True)
+    same = "(f0 = document.querySelector('.woofer canvas').toDataURL(), new Promise(ok => setTimeout(() => ok(f0 === document.querySelector('.woofer canvas').toDataURL()), 500)))"
+    t.js("$('moving').click()")
+    check("switched off: they stand still, lit", (t.js(same), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
+    t.picture("still.png")
+    t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+    t.until("document.querySelector('#settings')?.hidden === false")
+    check("still after opening the page again", (t.js(same), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
+    t.js("$('moving').click()")
+    check("and on again", t.js(same), False)
     t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
     t.until("document.querySelector('#settings')?.hidden === false")
     check("opens with the last tab", t.js(vis), "lights")
@@ -163,6 +199,12 @@ try:
     t.send("Page.navigate", url=BASE + "/plugins/Cassette/settings/player.html?playerid=" + player()["id"])
     t.until("document.readyState", "complete")
     check("entry in the player settings", t.until("document.getElementById('cassettePage')?.contentDocument?.getElementById('settings')?.hidden", False), False)
+    check("the front of the box stays out of the settings", t.js("document.getElementById('cassettePage').contentDocument.getElementById('hero').offsetHeight"), 0)
+    t.picture("in-settings.png")
+    inner = "document.getElementById('cassettePage').contentDocument.getElementById('%s')"
+    check("the switch there: with the lights", t.js((inner % "moving") + ".offsetHeight > 0"), True)
+    t.js((inner % "tab-cassette") + ".click()")
+    check("... not with the cassette, which has no rings", t.js((inner % "moving") + ".offsetHeight"), 0)
     check("no script errors", t.errors, [])
 finally:
     chrome.terminate()

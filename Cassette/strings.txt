@@ -189,14 +189,9 @@ PLUGIN_CASSETTE_FX
 	NL	Effecten op de toets EJECT
 
 PLUGIN_CASSETTE_FX_HINT
-	DE	Antippen zeigt den Effekt sofort. Am Griff ≡ ziehen ändert die Reihenfolge. Nummer 1 läuft nach dem Einschalten.
-	EN	Tap one to see it now. Drag the handle ≡ to change the order. Number 1 runs after switching on.
-	NL	Tik er een aan om hem nu te zien. Sleep aan de greep ≡ om de volgorde te wijzigen. Nummer 1 loopt na het inschakelen.
-
-PLUGIN_CASSETTE_FX_MOVE
-	DE	Verschieben (auch mit den Pfeiltasten)
-	EN	Move (also with the arrow keys)
-	NL	Verplaatsen (ook met de pijltjestoetsen)
+	DE	Antippen zeigt den Effekt sofort. Halten und ziehen ändert die Reihenfolge. Nummer 1 läuft nach dem Einschalten.
+	EN	Tap one to see it now. Hold and drag to change the order. Number 1 runs after switching on.
+	NL	Tik er een aan om hem nu te zien. Vasthouden en slepen wijzigt de volgorde. Nummer 1 loopt na het inschakelen.
 
 PLUGIN_CASSETTE_FX_ADD
 	DE	Effekt hinzufügen
@@ -204,9 +199,9 @@ PLUGIN_CASSETTE_FX_ADD
 	NL	Effect toevoegen
 
 PLUGIN_CASSETTE_FX_REMOVE
-	DE	Entfernen
-	EN	Remove
-	NL	Verwijderen
+	DE	Von EJECT entfernen
+	EN	Remove from EJECT
+	NL	Van EJECT verwijderen
 
 PLUGIN_CASSETTE_PAL_ALBUM
 	DE	Cover
@@ -214,9 +209,9 @@ PLUGIN_CASSETTE_PAL_ALBUM
 	NL	Hoes
 
 PLUGIN_CASSETTE_PAL_METER
-	DE	Grün bis Rot
-	EN	Green to red
-	NL	Groen naar rood
+	DE	Pegel
+	EN	Meter
+	NL	Meter
 
 PLUGIN_CASSETTE_ONE_ON
 	DE	Schlag 1 und 3
@@ -227,3 +222,18 @@ PLUGIN_CASSETTE_ONE_OFF
 	DE	Jeder Schlag
 	EN	Every beat
 	NL	Elke tel
+
+PLUGIN_CASSETTE_FX_EARLIER
+	DE	Früher
+	EN	Earlier
+	NL	Eerder
+
+PLUGIN_CASSETTE_FX_LATER
+	DE	Später
+	EN	Later
+	NL	Later
+
+PLUGIN_CASSETTE_MOVING
+	DE	Bewegte Bilder
+	EN	Moving pictures
+	NL	Bewegende beelden
