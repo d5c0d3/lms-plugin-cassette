@@ -53,9 +53,9 @@ my %VALUES = (
 	font           => [qw(marker kalam caveat)],
 	blankAfterStop => [qw(10 1 5 30 0)],      # minutes, 0 = never
 	lightsRound    => ['bar/album,sparkle/album/near,flow/one,bar/meter'],   # others: see _allowedRound
-	lightsWin      => [qw(200 400 100)],      # samples
+	lightsSpeed    => [qw(normal calm quick)],
 	lightsBright   => [ 10, 3 .. 9, 11 .. 25 ],    # %
-	lightsRange    => [ 12, 4 .. 11, 13 .. 30 ],   # dB
+	lightsMove     => [qw(normal calm lively)],
 );
 
 # The EJECT key steps through lightsRound: up to 6 entries, each an effect with
