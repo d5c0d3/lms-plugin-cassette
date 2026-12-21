@@ -77,12 +77,14 @@ my %OPTIONS  = (
 use constant ROUND_MAX => 6;
 
 # What the player says of itself, for the page: the running entry, the rings lit or
-# dark, the cover's two colours, the tape counter ("12", "12 part|moving|lost")
+# dark, the cover's two colours, the tape counter ("12", "12 part|moving|lost"),
+# the tempo of the music (beats a minute)
 my %STATE = (
 	fx    => qr/\A[0-6]\z/,
 	lit   => qr/\A[01]\z/,
 	cover => qr/\A(?:(?:1?\d?\d|2[0-4]\d|25[0-5])(?:,(?!\z)|\z)){6}\z/,
 	count => qr/\A\d{1,3}(?: (?:part|moving|lost))?\z/,
+	tempo => qr/\A(?:[4-9]\d|1\d\d|2[0-4]\d)\z/,
 );
 
 # Per player id, not stored: these, and the last orders to show an entry and to set the counter

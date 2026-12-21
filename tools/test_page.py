@@ -232,6 +232,18 @@ try:
     lyrion("cassette", "state", "fx:1", "lit:1", player=me)
     check("none known: the examples", t.until("coloursOf", "", 4), "")
 
+    # the tempo
+    rate = "(p0 => new Promise(ok => { paint(); const a = played, t = performance.now(); setTimeout(() => { paint(); ok(Math.round((played - a) / (performance.now() - t) * 120)); }, 600); }))()"
+    check("no tempo known: the loops as they are", t.js(rate), 120)
+    for n, want in ((90, 90), (150, 150)):
+        lyrion("cassette", "state", "fx:1", "lit:1", f"tempo:{n}", player=me)
+        t.until("tempo", want, 4)
+        got = t.js(rate)
+        check(f"the rings run at {n} beats a minute", abs(got - want) <= 2, True)
+    lyrion("cassette", "state", "fx:1", "lit:1", player=me)
+    time.sleep(2.5)
+    check("not known any more: goes on as it was", t.js("tempo"), 150)
+
     # the counter
     says = "drums.map(d => d.getAttribute('aria-valuetext')).join('') + ' ' + $('countSays').textContent.slice(0, 12)"
     t.js("$('tab-counter').click()")

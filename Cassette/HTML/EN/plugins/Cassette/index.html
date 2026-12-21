@@ -584,9 +584,18 @@ $("moving").addEventListener("click", () => {
 	$("moving").setAttribute("aria-checked", moving);
 	paint();
 });
+// The loops are made for 120 beats a minute; they run at the tempo of the music, as
+// far as the player knows it (its flashes and these do not fall together)
+let tempo = 120, played = 0, playedAt = performance.now();      // played: ms of the loop
+function useTempo(n) {
+	if (n >= 40 && n < 250) tempo = +n;         // no clear beat, or an older applet: as it was
+}
 function paint(all) {
+	const time = performance.now();
+	played += (time - playedAt) * tempo / 120;
+	playedAt = time;
 	if (document.hidden) return;
-	const now = Math.floor(performance.now() / 4000 * FRAMES) % FRAMES;
+	const now = Math.floor(played / 4000 * FRAMES) % FRAMES;
 	for (const c of document.querySelectorAll("canvas[data-ring]")) {
 		// the front of the box follows the box, the others the switch
 		const live = !!c.closest(".woofer"), dark = live && $("box").classList.contains("off");
@@ -622,6 +631,7 @@ function lights(p) {
 	}
 	useLoops(p);
 	useCover(p.cover);
+	useTempo(p.tempo);
 	const dark = $("box").classList.contains("off");
 	for (const c of document.querySelectorAll(".woofer canvas")) {
 		ring(round[at], c);
