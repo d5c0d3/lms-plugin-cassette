@@ -12,6 +12,8 @@ rm -rf "$H"
 mkdir -p "$U/applets/Cassette/images" "$U/applets/Cassette/fonts" "$U/settings"
 cp "$BOX"/applet/Cassette/*.lua "$BOX/applet/Cassette/strings.txt" "$U/applets/Cassette/"
 # no Pico here: note the orders that reach the applet
+sed -i 's#^local math, string.*#&\nlocal io = require("io")#' "$U/applets/Cassette/Counter.lua"
+sed -i "s#^function set(n)#&\n\tlocal f = io.open(\"$H/counted\", \"a\"); f:write(n, \"\\\\n\"); f:close()#" "$U/applets/Cassette/Counter.lua"
 sed -i "s#^function show(n)#&\n\tlocal f = io.open(\"$H/shown\", \"a\"); f:write(n, \"\\\\n\"); f:close()#" "$U/applets/Cassette/Lights.lua"
 cp "$BOX"/art/tape/*.png "$U/applets/Cassette/images/"
 cp "$BOX"/art/fonts/*.ttf "$U/applets/Cassette/fonts/"
@@ -69,12 +71,23 @@ q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:0\"]]" > /dev/null
 q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:7\"]]" > /dev/null
 check "rings dark, shown to the page" "$(field fx) $(field lit)" "2 0"
 q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:1\"]]" > /dev/null
+q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:1\",\"cover:255,2,0,0,9,255\",\"count:12 moving\"]]" > /dev/null
+check "cover colours and counter, shown to the page" "$(field cover) $(field count)" "255,2,0,0,9,255 12 moving"
+for bad in cover:256,2,0,0,9,255 cover:1,2,3,4,5 cover:1,2,3,4,5,6, cover:1,2,3,4,5,6,7 "count:1000" "count:12 x"; do
+	q "[\"$P\",[\"cassette\",\"state\",\"fx:3\",\"$bad\"]]" > /dev/null
+done
+check "bad ones refused" "$(field fx) $(field cover) $(field count)" "2 255,2,0,0,9,255 12 moving"
+q "[\"\",[\"cassette\",\"count\",\"player:$P\",\"value:1000\"]]" > /dev/null
+check "bad counter number not ordered" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -c '"setcount"')" 0
+q "[\"\",[\"cassette\",\"count\",\"player:$P\",\"value:007\"]]" > /dev/null
+check "counter number ordered" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -cE '"setcount":"[0-9]{13} 7"')" 1
 q "[\"\",[\"cassette\",\"show\",\"player:$P\",\"entry:7\"]]" > /dev/null
 check "bad entry not ordered" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -c '"show"')" 0
 q "[\"\",[\"cassette\",\"show\",\"player:$P\",\"entry:2\"]]" > /dev/null
 check "order to show an effect" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -cE '"show":"[0-9]{13} 2"')" 1
 q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsBright\",\"value:10\"]]" > /dev/null
 sleep 1
+check "the counter number reaches the applet, once" "$(cat "$H/counted" 2>/dev/null)" 7
 check "the order reaches the applet, once" "$(cat "$H/shown" 2>/dev/null)" 2
 q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsRound\",\"value:bar/album,sparkle/album/near,flow/one,bar/meter\"]]" > /dev/null
 check "entry among the player settings" \
