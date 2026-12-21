@@ -207,6 +207,7 @@ try:
     t.js(tap % ("lightsBright", "20") + ";" + tap % ("lightsMove", "lively") + ";" + tap % ("lightsSpeed", "quick"))
     time.sleep(1)
     p = player()
+    check("the rings are asked for by version, not from an older one in the browser", t.js("[...document.querySelectorAll('[id^=loops-]')].every(s => /[.]js[?]v=[0-9]+[.][0-9]+[.]./.test(s.src))"), True)
     check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 35), 35)
     check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
     t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")

@@ -20,6 +20,8 @@ sub new {
 
 	Slim::Web::Pages->addPageFunction( PAGE, sub {
 		my ( $client, $params ) = @_;
+		# browsers keep the files of html/ for a week: a new version asks for them again
+		$params->{cassetteVersion} = Plugins::Cassette::Plugin->_pluginDataFor('version') || 0;
 		return Slim::Web::HTTP::filltemplatefile( PAGE, $params );
 	} );
 
