@@ -297,3 +297,13 @@ PLUGIN_CASSETTE_ABOUT_LAYER_SPARKLE
 	DE	Lange Töne lassen es funkeln, die Schläge blitzen darüber.
 	EN	Long notes sparkle; the beats flash over them.
 	NL	Lange tonen fonkelen; de tellen flitsen eroverheen.
+
+PLUGIN_CASSETTE_PAL_LYRION
+	DE	Lyrion
+	EN	Lyrion
+	NL	Lyrion
+
+PLUGIN_CASSETTE_PAL_ALBUM_HINT
+	DE	In einer Playlist bringt jedes Stück die Farben seines eigenen Covers. Graue und schwarz-weiße Cover ergeben Lyrion-Grün.
+	EN	In a playlist every song brings the colours of its own cover. Grey and black-and-white covers give Lyrion green.
+	NL	In een playlist brengt elk nummer de kleuren van zijn eigen hoes. Grijze en zwart-witte hoezen geven Lyrion-groen.

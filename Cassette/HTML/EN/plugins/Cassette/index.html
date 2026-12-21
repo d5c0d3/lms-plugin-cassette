@@ -175,8 +175,9 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 	<p class="hint" id="ownNone">[% "PLUGIN_CASSETTE_OWN_NONE" | string %]</p>
 	<section class="lights" data-own="bar">
 		<div class="head"><h3 id="h31">[% "PLUGIN_CASSETTE_PAL" | string %]</h3></div>
-		<div class="choices five rings" role="radiogroup" aria-labelledby="h31" data-opt="bar">
+		<div class="choices three rings" role="radiogroup" aria-labelledby="h31" data-opt="bar">
 			<button class="pick" role="radio" data-value="album"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="lyrion"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]</button>
 			<button class="pick" role="radio" data-value="meter"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_METER" | string %]</button>
 			<button class="pick" role="radio" data-value="rainbow"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
 			<button class="pick" role="radio" data-value="warm"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_WARM" | string %]</button>
@@ -186,8 +187,9 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 
 	<section class="lights" data-own="combined">
 		<div class="head"><h3 id="h32">[% "PLUGIN_CASSETTE_PAL" | string %]</h3></div>
-		<div class="choices four rings" role="radiogroup" aria-labelledby="h32" data-opt="combined">
+		<div class="choices five rings" role="radiogroup" aria-labelledby="h32" data-opt="combined">
 			<button class="pick" role="radio" data-value="album"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="lyrion"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]</button>
 			<button class="pick" role="radio" data-value="rainbow"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
 			<button class="pick" role="radio" data-value="warm"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_WARM" | string %]</button>
 			<button class="pick" role="radio" data-value="evening"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]</button>
@@ -196,8 +198,9 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 
 	<section class="lights" data-own="sparkle">
 		<div class="head"><h3 id="h33">[% "PLUGIN_CASSETTE_PAL" | string %]</h3></div>
-		<div class="choices two rings" role="radiogroup" aria-labelledby="h33" data-opt="sparkle">
+		<div class="choices three rings" role="radiogroup" aria-labelledby="h33" data-opt="sparkle">
 			<button class="pick" role="radio" data-value="album"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="lyrion"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]</button>
 			<button class="pick" role="radio" data-value="rainbow"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
 		</div>
 	</section>
@@ -209,6 +212,8 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 			<button class="pick" role="radio" data-value="every"><canvas></canvas>[% "PLUGIN_CASSETTE_ONE_OFF" | string %]</button>
 		</div>
 	</section>
+
+	<section class="lights" data-own="fromCover"><p class="hint">[% "PLUGIN_CASSETTE_PAL_ALBUM_HINT" | string %]</p></section>
 
 	<section class="lights" data-own="covers">
 		<div class="head"><h3 id="h35">[% "PLUGIN_CASSETTE_NEAR" | string %]</h3></div>
@@ -270,6 +275,7 @@ const OWN = {
 	combined: [1, e => COMBINED.includes(e[0])],
 	sparkle: [1, e => e[0] === "sparkle"],
 	flow: [1, e => e[0] === "flow"],
+	fromCover: [0, e => e[1] === "album" || e[0].startsWith("album-")],
 	covers: [2, e => e.length === 3 && e[1] === "album"]
 };
 const ROUND_MAX = 6;
@@ -287,7 +293,7 @@ const ABOUT = {
 	"layer-flow": "[% "PLUGIN_CASSETTE_ABOUT_LAYER_FLOW" | string | replace('"', '&quot;') %]",
 	"layer-sparkle": "[% "PLUGIN_CASSETTE_ABOUT_LAYER_SPARKLE" | string | replace('"', '&quot;') %]"
 };
-const TEXT = { album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
+const TEXT = { lyrion: "[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]", album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
 	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
@@ -451,7 +457,8 @@ function lights(p) {
 		const [place, when] = OWN[s.dataset.own];
 		s.hidden = !when(mine);
 		if (s.hidden) continue;
-		check(s.querySelector("[data-opt]"), mine[place]);
+		const choices = s.querySelector("[data-opt]");
+		if (choices) check(choices, mine[place]);
 		for (const b of s.querySelectorAll(".rings .pick")) ring(mine[0] + "/" + b.dataset.value, b.firstChild);
 	}
 	useLoops(p);
