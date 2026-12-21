@@ -11,7 +11,7 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 W="$ROOT/work/test-server"
 mkdir -p "$W/prefs" "$W/log" "$W/cache/InstalledPlugins/Plugins"
-rm -f "$W/prefs/plugin/cassette.prefs"     # every run starts without settings
+rm -f "$W/prefs/plugin/cassette.prefs" "$W/prefs/plugin/cassettespots.prefs"     # every run starts without settings
 ln -sfn "$ROOT/Cassette" "$W/cache/InstalledPlugins/Plugins/Cassette"
 MATERIAL=/var/lib/squeezeboxserver/cache/InstalledPlugins/Plugins/MaterialSkin
 [ ! -d $MATERIAL ] || ln -sfn $MATERIAL "$W/cache/InstalledPlugins/Plugins/MaterialSkin"   # the menu entry

@@ -20,6 +20,14 @@ package Plugins::Cassette::Plugin;
 #   cassette set player:ID name:NAME value:VALUE
 #       from the page. Works for a player that is switched off too: unlike
 #       "playerpref" it needs no connected player.
+#   cassette spot cover:COVERID
+#       from the applet: where the "Full cover" label puts this cover, as
+#       spot "ZOOM X Y" (the 480 px cover zoomed, its top left at X, Y on the
+#       480x320 screen); no spot: show its middle.
+#   cassette setspot cover:COVERID [place:"ZOOM X Y"]
+#       from the BoomBox repo's tools/cover_spots.py (the cover-spots skill
+#       chooses them); without place: the spot is removed. Kept per cover id,
+#       for all players, as preferences plugin.cassettespots:COVERID.
 #
 # The lights (LED rings) need version 2 of the applet and its Pico.
 
@@ -45,6 +53,7 @@ my $log = Slim::Utils::Log->addLogCategory({
 });
 
 my $prefs       = preferences(NAMESPACE);
+my $spots       = preferences('plugin.cassettespots');
 my $serverPrefs = preferences('server');
 
 # The settings and their allowed values, the standard first. The same list is
@@ -108,6 +117,8 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch( [ 'cassette', 'show' ],     [ 0, 0, 1, \&showCommand ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'count' ],    [ 0, 0, 1, \&countCommand ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'state' ],    [ 1, 0, 1, \&stateCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'spot' ],     [ 0, 1, 1, \&spotQuery ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'setspot' ],  [ 0, 0, 1, \&setspotCommand ] );
 
 	if (main::WEBUI) {
 		require Plugins::Cassette::Settings;
@@ -357,6 +368,59 @@ sub stateCommand {
 
 	# all of it at once: what is missing is not known any more
 	$state{ $request->client->id } = \%new;
+
+	$request->setStatusDone();
+}
+
+# Cover spots: a cover id (Lyrion's: hex, or a negative number for remote
+# covers) and its place, "ZOOM X Y" (zoom 1 to 2, the cover covering the shown rows)
+my $COVER = qr/\A-?[0-9a-zA-Z]{1,40}\z/;
+my $PLACE = qr/\A(?:1|1\.\d{1,3}|2) -?\d{1,3} -?\d{1,3}\z/;
+
+sub spotQuery {
+	my $request = shift;
+
+	if ( $request->isNotQuery( [ ['cassette'], ['spot'] ] ) ) {
+		$request->setStatusBadDispatch();
+		return;
+	}
+
+	my $cover = $request->getParam('cover') // '';
+
+	if ( $cover !~ $COVER ) {
+		$request->setStatusBadParams();
+		return;
+	}
+
+	my $place = $spots->get($cover);
+	$request->addResult( 'spot', $place ) if defined $place && $place =~ $PLACE;
+
+	$request->setStatusDone();
+}
+
+sub setspotCommand {
+	my $request = shift;
+
+	if ( $request->isNotCommand( [ ['cassette'], ['setspot'] ] ) ) {
+		$request->setStatusBadDispatch();
+		return;
+	}
+
+	my $cover = $request->getParam('cover') // '';
+	my $place = $request->getParam('place');
+
+	if ( $cover !~ $COVER || ( defined $place && $place !~ $PLACE ) ) {
+		$log->warn('cassette setspot: bad cover id or place');
+		$request->setStatusBadParams();
+		return;
+	}
+
+	if ( defined $place ) {
+		$spots->set( $cover, $place );
+	}
+	else {
+		$spots->remove($cover);
+	}
 
 	$request->setStatusDone();
 }
