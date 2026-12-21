@@ -401,7 +401,7 @@ function useLoops(p) {
 	if (document.getElementById("loops-" + key)) return;      // on its way; until then the ones before go on
 	const s = make("script");
 	s.id = "loops-" + key;
-	s.src = "[% webroot %]plugins/Cassette/html/loops/" + key + ".js";
+	s.src = "[% webroot %]plugins/Cassette/html/loops/" + key + ".js?v=[% cassetteVersion | uri %]";
 	s.onload = () => { if (useLoops.want === key) { loops = LOOPS[key]; paint(true); } };
 	s.onerror = () => s.remove();                              // again with the next answer
 	document.head.append(s);
