@@ -28,11 +28,40 @@ h2 { font-size:17px; margin:0 }
 #who b { color:var(--text); font-weight:600 }
 #players { margin:12px 0 0; width:100%; min-height:48px; padding:0 12px; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:10px }
 section { margin-top:30px }
+#tabs { display:grid; grid-template-columns:1fr 1fr; margin-top:18px; border-bottom:1px solid var(--line) }
+#tabs button { min-height:48px; font:inherit; font-weight:600; color:var(--soft); background:none; border:0; border-bottom:3px solid transparent; cursor:pointer }
+#tabs button[aria-selected=true] { color:var(--text); border-color:var(--accent) }
+#cassette section:first-child, #lights > section:first-child { margin-top:18px }
+.group { margin-top:34px; padding-top:16px; border-top:1px solid var(--line); font-size:20px }
+.group ~ section { margin-top:12px }
+.group ~ section h2 { font-size:16px }
 .head { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:44px }
 .std { font:inherit; font-size:14px; color:var(--accent); background:none; border:0; min-height:44px; padding:0 4px; cursor:pointer; text-align:right }
 .choices { display:grid; gap:10px }
 .three { grid-template-columns:repeat(3, 1fr) }
 .hint { margin:10px 0 0; font-size:14px; color:var(--soft) }
+.two { grid-template-columns:repeat(2, 1fr) }
+.plain .pick { justify-content:center }
+.swatch { display:flex; width:100%; height:12px; margin-bottom:8px; border-radius:6px; overflow:hidden }
+.swatch i { flex:1 }
+#effects { list-style:none; margin:0; padding:0; display:grid; gap:8px }
+#effects li { display:flex; gap:8px }
+#effects li.drag { position:relative; z-index:1; opacity:.92 }
+#effects button, #add { min-width:48px; min-height:56px; font:inherit; color:var(--text); background:var(--card); border:2px solid var(--line); border-radius:12px; cursor:pointer }
+#effects .fx { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:4px 14px; text-align:left; line-height:1.25 }
+#effects .fx[aria-pressed=true] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); font-weight:600 }
+#effects .fx b { min-width:.7em; color:var(--accent) }
+#effects .fx small { display:block; color:var(--soft); font-weight:400 }
+#effects .fx i { margin-left:auto; font-size:14px; font-style:normal; font-weight:400; color:var(--accent) }
+.ring { display:block; flex:none; width:44px; height:44px; background:#141416; border-radius:50% }
+#lights .pick .ring { width:64px; height:64px; margin-bottom:8px }
+#lights #picker .pick { flex-direction:row; justify-content:flex-start; gap:10px; padding:6px 10px; text-align:left }
+#lights #picker .ring { width:44px; height:44px; margin:0 }
+#lights .ring svg { width:100%; height:100%; margin:0 }
+#effects .grip { touch-action:none; cursor:grab; font-size:20px; color:var(--soft) }
+#effects button:disabled { opacity:.4; cursor:default }
+#add { width:100%; min-height:48px; margin-top:8px; border-style:dashed; color:var(--accent) }
+#picker { margin-top:8px }
 .five { grid-template-columns:repeat(5, 1fr); gap:8px }
 .pick { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; width:100%; min-height:48px; padding:8px; font:inherit; font-size:14px; line-height:1.3; color:var(--text); background:var(--card); border:2px solid var(--line); border-radius:12px; cursor:pointer }
 .pick[aria-checked=true] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); font-weight:600 }
@@ -62,6 +91,8 @@ button:focus-visible, select:focus-visible { outline:3px solid var(--accent); ou
 	<p id="empty" hidden>[% "PLUGIN_CASSETTE_NONE" | string %]</p>
 
 	<div id="settings" hidden>
+	<div id="tabs" role="tablist"><button role="tab" id="tab-cassette" aria-controls="cassette" data-tab="cassette">[% "PLUGIN_CASSETTE_NAME" | string %]</button><button role="tab" id="tab-lights" aria-controls="lights" data-tab="lights">[% "PLUGIN_CASSETTE_LIGHTS" | string %]</button></div>
+	<div id="cassette" role="tabpanel" aria-labelledby="tab-cassette">
 	<section>
 		<div class="head"><h2 id="h1">[% "PLUGIN_CASSETTE_ALBUMS" | string %]</h2><button class="std" data-std="albumStyle">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
 		<div class="choices three" role="radiogroup" aria-labelledby="h1" data-name="albumStyle">
@@ -95,12 +126,119 @@ button:focus-visible, select:focus-visible { outline:3px solid var(--accent); ou
 		<p class="hint">[% "PLUGIN_CASSETTE_AFTER" | string %]</p>
 	</section>
 	</div>
+
+	<div id="lights" role="tabpanel" aria-labelledby="tab-lights" hidden>
+	<section class="lights">
+		<div class="head"><h2 id="h10">[% "PLUGIN_CASSETTE_FX" | string %]</h2><button class="std" data-std="lightsRound">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<ol id="effects" aria-labelledby="h10"></ol>
+		<button id="add" aria-expanded="false" aria-controls="picker">+ [% "PLUGIN_CASSETTE_FX_ADD" | string %]</button>
+		<div id="picker" class="choices two" hidden></div>
+		<p class="hint">[% "PLUGIN_CASSETTE_FX_HINT" | string %]</p>
+	</section>
+
+	<h2 class="group">[% "PLUGIN_CASSETTE_OWN" | string %] <span id="ownName"></span></h2>
+	<p class="hint" id="ownNone">[% "PLUGIN_CASSETTE_OWN_NONE" | string %]</p>
+	<section class="lights" data-own="bar">
+		<div class="head"><h2 id="h31">[% "PLUGIN_CASSETTE_PAL" | string %]</h2></div>
+		<div class="choices three plain" role="radiogroup" aria-labelledby="h31" data-opt="bar">
+			<button class="pick" role="radio" data-value="album"><span class="ring" data-ring="bar/album"></span>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="meter"><span class="ring" data-ring="bar/meter"></span>[% "PLUGIN_CASSETTE_PAL_METER" | string %]</button>
+			<button class="pick" role="radio" data-value="rainbow"><span class="ring" data-ring="bar/rainbow"></span>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
+			<button class="pick" role="radio" data-value="warm"><span class="ring" data-ring="bar/warm"></span>[% "PLUGIN_CASSETTE_PAL_WARM" | string %]</button>
+			<button class="pick" role="radio" data-value="evening"><span class="ring" data-ring="bar/evening"></span>[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]</button>
+		</div>
+	</section>
+
+	<section class="lights" data-own="combined">
+		<div class="head"><h2 id="h32">[% "PLUGIN_CASSETTE_PAL" | string %]</h2></div>
+		<div class="choices two plain" role="radiogroup" aria-labelledby="h32" data-opt="combined">
+			<button class="pick" role="radio" data-value="album"><span class="swatch" aria-hidden="true"><i style="background:#255b63"></i><i style="background:#d9793d"></i></span>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="rainbow"><span class="swatch" aria-hidden="true"><i style="background:#f33"></i><i style="background:#fb0"></i><i style="background:#3c4"></i><i style="background:#39f"></i><i style="background:#b4f"></i></span>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
+			<button class="pick" role="radio" data-value="warm"><span class="swatch" aria-hidden="true"><i style="background:#ffb41e"></i><i style="background:#ff7800"></i><i style="background:#ff2800"></i><i style="background:#ff003c"></i></span>[% "PLUGIN_CASSETTE_PAL_WARM" | string %]</button>
+			<button class="pick" role="radio" data-value="evening"><span class="swatch" aria-hidden="true"><i style="background:#ff5a00"></i><i style="background:#ff006e"></i><i style="background:#7800ff"></i><i style="background:#005aff"></i></span>[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]</button>
+		</div>
+	</section>
+
+	<section class="lights" data-own="sparkle">
+		<div class="head"><h2 id="h33">[% "PLUGIN_CASSETTE_PAL" | string %]</h2></div>
+		<div class="choices two plain" role="radiogroup" aria-labelledby="h33" data-opt="sparkle">
+			<button class="pick" role="radio" data-value="album"><span class="swatch" aria-hidden="true"><i style="background:#255b63"></i><i style="background:#d9793d"></i></span>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="rainbow"><span class="swatch" aria-hidden="true"><i style="background:#f33"></i><i style="background:#fb0"></i><i style="background:#3c4"></i><i style="background:#39f"></i><i style="background:#b4f"></i></span>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
+		</div>
+	</section>
+
+	<section class="lights" data-own="flow">
+		<div class="head"><h2 id="h34">[% "PLUGIN_CASSETTE_ONE" | string %]</h2></div>
+		<div class="choices two plain" role="radiogroup" aria-labelledby="h34" data-opt="flow">
+			<button class="pick" role="radio" data-value="one">[% "PLUGIN_CASSETTE_ONE_ON" | string %]</button>
+			<button class="pick" role="radio" data-value="every">[% "PLUGIN_CASSETTE_ONE_OFF" | string %]</button>
+		</div>
+	</section>
+
+	<section class="lights" data-own="covers">
+		<div class="head"><h2 id="h35">[% "PLUGIN_CASSETTE_NEAR" | string %]</h2></div>
+		<div class="choices two plain" role="radiogroup" aria-labelledby="h35" data-opt="covers">
+			<button class="pick" role="radio" data-value="near">[% "PLUGIN_CASSETTE_NEAR_ON" | string %]</button>
+			<button class="pick" role="radio" data-value="light">[% "PLUGIN_CASSETTE_NEAR_OFF" | string %]</button>
+		</div>
+	</section>
+
+	<h2 class="group">[% "PLUGIN_CASSETTE_ALL" | string %]</h2>
+	<section class="lights">
+		<div class="head"><h2 id="h11">[% "PLUGIN_CASSETTE_BRIGHT" | string %]</h2><button class="std" data-std="lightsBright">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="choices five plain" role="radiogroup" aria-labelledby="h11" data-name="lightsBright">
+			<button class="pick" role="radio" data-value="5">5 %</button>
+			<button class="pick" role="radio" data-value="10">10 %</button>
+			<button class="pick" role="radio" data-value="15">15 %</button>
+			<button class="pick" role="radio" data-value="20">20 %</button>
+			<button class="pick" role="radio" data-value="25">25 %</button>
+		</div>
+	</section>
+
+	<section class="lights">
+		<div class="head"><h2 id="h12">[% "PLUGIN_CASSETTE_RANGE" | string %]</h2><button class="std" data-std="lightsRange">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="choices three plain" role="radiogroup" aria-labelledby="h12" data-name="lightsRange">
+			<button class="pick" role="radio" data-value="18">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
+			<button class="pick" role="radio" data-value="12">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
+			<button class="pick" role="radio" data-value="8">[% "PLUGIN_CASSETTE_LIVELY" | string %]</button>
+		</div>
+	</section>
+
+	<section class="lights">
+		<div class="head"><h2 id="h13">[% "PLUGIN_CASSETTE_WIN" | string %]</h2><button class="std" data-std="lightsWin">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="choices three plain" role="radiogroup" aria-labelledby="h13" data-name="lightsWin">
+			<button class="pick" role="radio" data-value="400">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
+			<button class="pick" role="radio" data-value="200">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
+			<button class="pick" role="radio" data-value="100">[% "PLUGIN_CASSETTE_QUICK" | string %]</button>
+		</div>
+	</section>
+	</div>
 </main>
 <div id="note" role="alert" hidden><span id="noserver" hidden>[% "PLUGIN_CASSETTE_NOSERVER" | string %]</span><span id="notsaved" hidden>[% "PLUGIN_CASSETTE_NOTSAVED" | string %]</span></div>
 
+<script src="[% webroot %]plugins/Cassette/html/rings.js"></script>
 <script>
 "use strict";
-const STANDARD = { albumStyle: "cover", font: "marker", blankAfterStop: "10" };
+const STANDARD = { albumStyle: "cover", font: "marker", blankAfterStop: "10",
+	lightsRound: "bar/album,sparkle/album/near,flow/one,bar/meter", lightsWin: "200", lightsBright: "10", lightsRange: "12" };
+// Entries of the EJECT round: "effect/setting/setting", as in Plugin.pm. Here: how each effect starts when added
+const EFFECTS = {
+	"bar": ["Bar", "/album"], "flow": ["Flow", "/one"], "sparkle": ["Sparkle", "/album/near"], "pulse": ["Pulse", ""], "flash": ["Flash", ""],
+	"album-glow": ["Album glow", ""], "album-rise": ["Album rise", ""], "beat-flow": ["Beat + flow", "/album/near"],
+	"beat-sparkle": ["Beat + sparkle", "/album/near"], "layer-flow": ["Layer + flow", "/album/near"], "layer-sparkle": ["Layer + sparkle", "/album/near"]
+};
+const COMBINED = ["beat-flow", "beat-sparkle", "layer-flow", "layer-sparkle"];
+// Settings of an entry: which place in it, and when they are shown (e: the entry's parts)
+const OWN = {
+	bar: [1, e => e[0] === "bar"],
+	combined: [1, e => COMBINED.includes(e[0])],
+	sparkle: [1, e => e[0] === "sparkle"],
+	flow: [1, e => e[0] === "flow"],
+	covers: [2, e => e.length === 3 && e[1] === "album"]
+};
+const ROUND_MAX = 6;
+const TEXT = { album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
+	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", move: "[% "PLUGIN_CASSETTE_FX_MOVE" | string %]", remove: "[% "PLUGIN_CASSETTE_FX_REMOVE" | string %]" };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
 let sends = 0;               // taps so far: an answer asked for before one is old
@@ -130,6 +268,16 @@ function note(which) {
 	$("notsaved").hidden = which !== "notsaved";
 }
 
+// Mark the chosen button of a group
+function check(group, value) {
+	for (const b of group.children) {
+		const on = b.dataset.value === value;
+		b.setAttribute("aria-checked", on);
+		b.tabIndex = on ? 0 : -1;
+	}
+	if (![...group.children].some(b => b.tabIndex === 0)) group.children[0].tabIndex = 0;   // a value between the choices
+}
+
 function show() {
 	const p = players.find(x => x.id === current) || players[0];
 	$("empty").hidden = !!p;
@@ -141,23 +289,208 @@ function show() {
 	$("on").hidden = !p.connected;
 	$("away").hidden = !!p.connected;
 	$("players").replaceChildren(...players.map(x => new Option(x.name, x.id, false, x.id === current)));
+	const hasLights = p.applet >= 2;     // older ones do not know the lights
+	$("tabs").hidden = !hasLights;
+	openTab(hasLights ? tab : "cassette");
+	if (hasLights) lights(p);
 	for (const group of document.querySelectorAll("[data-name]")) {
-		const value = String(p[group.dataset.name]);
-		for (const b of group.children) {
-			const on = b.dataset.value === value;
-			b.setAttribute("aria-checked", on);
-			b.tabIndex = on ? 0 : -1;
-		}
-		document.querySelector(`[data-std=${group.dataset.name}]`).hidden = value === STANDARD[group.dataset.name];
+		check(group, String(p[group.dataset.name]));
+	}
+	for (const b of document.querySelectorAll("[data-std]")) b.hidden = String(p[b.dataset.std]) === STANDARD[b.dataset.std];
+}
+
+// Two tabs; the last one used opens again on this phone
+let tab = "cassette";
+try { tab = localStorage.getItem("cassetteTab") === "lights" ? "lights" : "cassette"; } catch (e) { /* storage blocked */ }
+function openTab(name) {
+	for (const b of $("tabs").children) {
+		b.setAttribute("aria-selected", b.dataset.tab === name);
+		b.tabIndex = b.dataset.tab === name ? 0 : -1;
+		$(b.dataset.tab).hidden = b.dataset.tab !== name;
 	}
 }
+function chooseTab(name) {
+	tab = name;
+	try { localStorage.setItem("cassetteTab", name); } catch (e) { /* storage blocked */ }
+	openTab(name);
+}
+
+// The entries of the EJECT round, and the settings of the selected one: the one
+// that runs, or the one tapped while the player is off
+let drawn = "", chosen = 0, dragging = false;
+let ordered;                 // { id, fx, until }: just asked for, the player has not answered yet
+const entries = p => p.lightsRound.split(",");
+const selected = p => Math.min(p.connected && +p.fx ? p.fx - 1 : chosen, entries(p).length - 1);
+
+function make(tag, cls, text) {
+	const e = document.createElement(tag);
+	if (cls) e.className = cls;
+	if (text !== undefined) e.textContent = text;
+	return e;
+}
+
+// A still of an effect (rings.js). A cover's colours are examples
+function ring(entry, into = make("span")) {
+	const leds = (RINGS[entry.replace(/\/(near|light)$/, "").replace("/every", "/one")] || "").match(/.{6}/g) || [];
+	into.className = "ring";
+	into.setAttribute("aria-hidden", true);
+	into.innerHTML = '<svg viewBox="-50 -50 100 100">' + leds.map((c, j) => {
+		const a = (j + 1) * 2 * Math.PI / leds.length;
+		return `<circle cx="${(38 * Math.sin(a)).toFixed(1)}" cy="${(-38 * Math.cos(a)).toFixed(1)}" r="4.6" fill="#${c}"/>`;
+	}).join("") + "</svg>";
+	return into;
+}
+for (const e of document.querySelectorAll("[data-ring]")) ring(e.dataset.ring, e);
+
+function lights(p) {
+	const round = entries(p), at = selected(p), mine = round[at].split("/");
+	$("ownName").textContent = EFFECTS[mine[0]][0];
+	$("ownNone").hidden = mine.length > 1;
+	for (const s of document.querySelectorAll("[data-own]")) {
+		const [place, when] = OWN[s.dataset.own];
+		s.hidden = !when(mine);
+		if (!s.hidden) check(s.querySelector("[data-opt]"), mine[place]);
+	}
+	$("add").hidden = round.length >= ROUND_MAX;
+	if ($("add").hidden) picker(false);
+	const state = [p.id, p.lightsRound, p.connected, p.fx, at].join();
+	if (state === drawn) return;      // nothing new: keep the focus
+	drawn = state;
+	const f = document.activeElement?.closest("#effects button");
+	const focus = f && [f.closest("li").dataset.i, f.className];
+	$("effects").replaceChildren(...round.map((entry, i) => {
+		const [name, setting] = entry.split("/"), li = make("li"), b = make("button", "fx"), label = make("span", "", EFFECTS[name][0]);
+		li.dataset.i = i;
+		b.setAttribute("aria-pressed", i === at);
+		if (setting) label.append(make("small", "", TEXT[setting]));
+		b.append(make("b", "", i + 1), ring(entry), label);
+		if (p.connected && +p.fx === i + 1) b.append(make("i", "", TEXT.now));
+		const out = make("button", "out", "\u2212"), grip = make("button", "grip", "\u2261");
+		out.disabled = round.length === 1;
+		out.setAttribute("aria-label", TEXT.remove + ": " + EFFECTS[name][0]);
+		grip.setAttribute("aria-label", TEXT.move + ": " + EFFECTS[name][0]);
+		li.append(b, out, grip);
+		return li;
+	}));
+	if (focus) $("effects").querySelector(`[data-i="${focus[0]}"] .${focus[1]}`)?.focus();
+}
+
+// A changed round. now: the place (from 0) of the entry that runs or is selected then
+function changeRound(p, round, now) {
+	chosen = now;
+	if (p.connected && +p.fx) expect(p, now + 1);
+	set("lightsRound", round.join(","));
+}
+
+// Shown at once, although the player needs a moment to say so itself
+function expect(p, fx) {
+	p.fx = fx;
+	ordered = { id: p.id, fx, until: Date.now() + 4000 };
+}
+
+function run(p, i) {
+	chosen = i;
+	if (p.connected) {
+		expect(p, i + 1);
+		sends++;
+		waiting.set(p.id + " show", ["cassette", "show", "player:" + p.id, "entry:" + (i + 1)]);
+	}
+	show(); note();
+	if (p.connected && !sending) send();
+}
+
+function move(p, from, to) {
+	const round = entries(p), order = round.map((_, i) => i), at = selected(p);
+	order.splice(to, 0, ...order.splice(from, 1));
+	changeRound(p, order.map(i => round[i]), order.indexOf(at));
+}
+
+function picker(open) {
+	$("picker").hidden = !open;
+	$("add").setAttribute("aria-expanded", open);
+}
+$("picker").append(...Object.keys(EFFECTS).map(name => {
+	const b = make("button", "pick");
+	b.append(ring(name + EFFECTS[name][1]), EFFECTS[name][0]);
+	b.dataset.add = name;
+	return b;
+}));
+
+const player = () => players.find(x => x.id === current);
+$("lights").addEventListener("click", e => {
+	const b = e.target.closest("button"), p = player();
+	if (!b || !p) return;
+	const round = entries(p), at = selected(p), i = +b.closest("li")?.dataset.i;
+	if (b.id === "add") picker($("picker").hidden);
+	if (b.className === "fx") run(p, i);
+	if (b.className === "out") {
+		round.splice(i, 1);
+		changeRound(p, round, Math.min(i < at ? at - 1 : at, round.length - 1));
+	}
+	if (b.dataset.add) {
+		picker(false);
+		changeRound(p, [...round, b.dataset.add + EFFECTS[b.dataset.add][1]], at);
+		run(p, round.length);
+	}
+	const opt = b.closest("[data-opt]");
+	if (opt) {
+		const mine = round[at].split("/");
+		mine[OWN[opt.dataset.opt][0]] = b.dataset.value;
+		round[at] = mine.join("/");
+		changeRound(p, round, at);
+	}
+});
+
+// Dragging by the handle, by finger or mouse; elsewhere a finger scrolls. The
+// dragged row stays in its place in the document (a moved one would lose the
+// finger): the others are moved round it.
+$("effects").addEventListener("pointerdown", e => {
+	const grip = e.target.closest(".grip"), p = player();
+	if (!grip || !p || dragging || e.button) return;
+	const li = grip.closest("li"), list = $("effects"), from = +li.dataset.i;
+	let top = li.offsetTop;
+	const start = e.clientY + scrollY - top;
+	dragging = true;
+	li.classList.add("drag");
+	grip.setPointerCapture(e.pointerId);
+	const onMove = ev => {
+		const y = ev.clientY + scrollY - start;      // where the row's top should be
+		for (let n; (n = li.nextElementSibling) && y + li.offsetHeight > n.offsetTop + n.offsetHeight / 2;) list.insertBefore(n, li);
+		for (let n; (n = li.previousElementSibling) && y < n.offsetTop + n.offsetHeight / 2;) list.insertBefore(n, li.nextElementSibling);
+		li.style.transform = `translateY(${y - li.offsetTop}px)`;
+	};
+	const end = ev => {
+		grip.removeEventListener("pointermove", onMove);
+		grip.removeEventListener("pointerup", end);
+		grip.removeEventListener("pointercancel", end);
+		const to = [...list.children].indexOf(li);
+		dragging = false;
+		drawn = "";                                  // draw afresh in any case
+		if (ev.type === "pointerup" && to !== from) move(p, from, to); else show();
+	};
+	grip.addEventListener("pointermove", onMove);
+	grip.addEventListener("pointerup", end);
+	grip.addEventListener("pointercancel", end);
+});
+$("effects").addEventListener("keydown", e => {
+	const p = player(), step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+	if (!step || !p || !e.target.matches(".grip")) return;
+	e.preventDefault();
+	const from = +e.target.closest("li").dataset.i, to = from + step;
+	if (to < 0 || to >= entries(p).length) return;
+	move(p, from, to);
+	$("effects").children[to].querySelector(".grip").focus();
+});
 
 async function load() {
 	const at = sends;
 	try {
 		const r = await ask(["cassette", "players"]);
-		if (sending || at !== sends) return;
+		if (sending || dragging || at !== sends) return;
 		players = r.players_loop || [];
+		const p = ordered && players.find(x => x.id === ordered.id);
+		if (p && p.connected && +p.fx !== ordered.fx && Date.now() < ordered.until) p.fx = ordered.fx;
+		else ordered = null;
 		if (!$("noserver").hidden) note();
 		show();
 	} catch (e) { note("noserver"); }
@@ -189,14 +522,21 @@ async function send() {
 }
 
 document.addEventListener("click", e => {
+	const t = e.target.closest("#tabs button");
+	if (t) chooseTab(t.dataset.tab);
 	const pick = e.target.closest(".pick"), std = e.target.closest(".std");
-	if (pick) set(pick.parentNode.dataset.name, pick.dataset.value);
+	if (pick && pick.parentNode.dataset.name) set(pick.parentNode.dataset.name, pick.dataset.value);
 	if (std) set(std.dataset.std, STANDARD[std.dataset.std]);
 });
 // arrow keys within a group, as for radio buttons
 document.addEventListener("keydown", e => {
 	const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-	if (!step || !e.target.matches(".pick")) return;
+	if (step && e.target.matches("#tabs button")) {
+		const other = [...$("tabs").children].find(b => b !== e.target);
+		other.focus(); other.click();
+		return;
+	}
+	if (!step || !e.target.matches("[role=radio]")) return;
 	e.preventDefault();
 	const all = [...e.target.parentNode.children];
 	const next = all[(all.indexOf(e.target) + step + all.length) % all.length];

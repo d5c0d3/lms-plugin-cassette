@@ -20,7 +20,7 @@ cat > "$U/applets/SaverLog/SaverLogMeta.lua" <<LUA
 local oo, AppletMeta = require("loop.simple"), require("jive.AppletMeta")
 local io, tostring, loadstring = require("io"), tostring, loadstring
 local Timer, Framework, appletManager = require("jive.ui.Timer"), require("jive.ui.Framework"), appletManager
-local getfenv, setfenv = getfenv, setfenv
+local Keys = require("applets.Cassette.Keys")
 module(...)
 oo.class(_M, AppletMeta)
 function jiveVersion(self) return 1, 1 end
@@ -34,6 +34,7 @@ function configureApplet(self)
 			done = cmd
 			if cmd:find("touch") then ss:deactivateScreensaver() end
 			local own = cmd:match("own (%S+)")
+			if cmd:find("knob") then Keys.offTape = function() return cmd:find("away") ~= nil end end
 			if own then ss:getSettings().whenStopped = own end
 		end
 		local player = appletManager:callService("getCurrentPlayer")
@@ -96,7 +97,16 @@ play("long")
 check("play: the tape", "Cassette", 5, 5)
 q("pause", "1")
 check("pause: the tape stays", "Cassette", 1, 7)
-q("pause", "0"); time.sleep(1.5); q("stop"); time.sleep(0.5)
+do("knob away")
+check("the knob away from TAPE in that pause: the clock", "Clock", 8, 1)
+do("knob tape")
+check("back on TAPE: the tape, also in pause", "Cassette", 3, 6)
+do("knob away"); q("pause", "0"); time.sleep(1); q("pause", "1"); time.sleep(0.5)
+check("away from TAPE while playing: the tape first", "Cassette", 1, 2)
+check("... then the clock", "Clock", 5, 1)
+do("knob tape"); q("pause", "0")
+check("back on TAPE, playing on: the tape", "Cassette", 3)
+time.sleep(1.5); q("stop"); time.sleep(0.5)
 check("stop: the tape first", "Cassette", 1, 2)
 check("... then the clock", "Clock", 5, 1)
 do("touch")

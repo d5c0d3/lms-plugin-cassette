@@ -6,6 +6,7 @@ Usage: test_page.py OUT_DIR
 """
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -71,6 +72,88 @@ try:
     time.sleep(0.7)
     check("back to standard", str(player()["blankAfterStop"]), "10")
     check("... then its button is gone", t.js("document.querySelector('[data-std=blankAfterStop]').hidden"), True)
+    vis = "[...document.querySelectorAll('[role=tabpanel]')].filter(x => !x.hidden).map(x => x.id).join()"
+    check("the cassette first", t.js(vis), "cassette")
+    t.js("$('tab-lights').click()")
+    check("tab: lights", t.js(vis), "lights")
+    own = "[...document.querySelectorAll('[data-own]')].filter(x => !x.hidden).map(x => x.dataset.own).join()"
+    row = "document.querySelectorAll('#effects li')[%d].querySelector('.%s')"
+    here = "[...document.querySelectorAll('#effects .fx')].findIndex(b => b.getAttribute('aria-pressed') === 'true')"
+    STD = "bar/album,sparkle/album/near,flow/one,bar/meter"
+
+    def answers(n):                       # no Pico here: say for it which entry runs
+        lyrion("cassette", "state", f"fx:{n}", player=player()["id"])
+
+    check("the entries", t.js("[...document.querySelectorAll('#effects .fx span:not(.ring)')].map(x => x.innerText.replace('\\n', ' ')).join()"),
+          "Bar Cover,Sparkle Cover,Flow Beats 1 and 3,Bar Green to red")
+    for i, name, want in ((0, "Bar", "bar"), (1, "Sparkle", "sparkle,covers"), (2, "Flow", "flow")):
+        t.js(row % (i, "fx") + ".click()")
+        time.sleep(0.6)
+        check(f"{name} stays while the player has not answered", t.js(here), i)
+        answers(i + 1)
+        check(f"settings of {name}", (t.js("$('ownName').textContent"), t.js(own)), (name, want))
+    t.js("$('add').click()")
+    check("choice of effects", t.js("document.querySelectorAll('#picker button').length"), 11)
+    check("every effect and entry has its ring", t.js("[...document.querySelectorAll('#lights .ring')].filter(x => x.querySelectorAll('circle').length === 25).length"), 4 + 11 + 5)
+    t.picture("lights-add.png")
+    t.js("document.querySelector('[data-add=bar]').click()")
+    time.sleep(0.8)
+    answers(5)
+    check("added at the end, selected", (player()["lightsRound"], t.js(here)), (STD + ",bar/album", 4))
+    t.js("document.querySelector('[data-opt=bar] [data-value=warm]').click()")
+    time.sleep(0.6)
+    check("its own colours, the other bars keep theirs", player()["lightsRound"], STD + ",bar/warm")
+    t.picture("lights-bar.png")
+    t.js("$('add').click(); document.querySelector('[data-add=layer-flow]').click()")
+    time.sleep(0.8)
+    answers(6)
+    check("six at most", t.js("$('add').hidden"), True)
+    check("settings of a layer effect", t.js(own), "combined,covers")
+    t.js("document.querySelector('[data-opt=combined] [data-value=rainbow]').click()")
+    check("not from the cover: nothing about covers", t.js(own), "combined")
+    check("nothing wider than the phone: six entries", t.js("document.documentElement.scrollWidth"), 412)
+    t.picture("lights-six.png")
+    time.sleep(0.6)
+
+    def drag(a, b):                       # with a finger, by the handle
+        t.js("scrollTo(0, 0)")
+        at = [json.loads(t.js("JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(%s.getBoundingClientRect()))" % (row % (i, "grip")))) for i in (a, b)]
+        (x, y0), (_, y1) = at
+        t.send("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": x, "y": y0}])
+        for k in range(1, 9):
+            t.send("Input.dispatchTouchEvent", type="touchMove", touchPoints=[{"x": x, "y": y0 + (y1 - y0) * k / 8}])
+            if k == 5 and b > a:
+                t.picture("lights-drag.png")
+        t.send("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[])
+        time.sleep(0.8)
+
+    t.send("Emulation.setTouchEmulationEnabled", enabled=True)
+    drag(0, 3)
+    check("dragged down", player()["lightsRound"], "sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm,layer-flow/rainbow/near")
+    drag(5, 0)
+    check("dragged up, still the running one", (player()["lightsRound"], t.js(here)),
+          ("layer-flow/rainbow/near,sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm", 0))
+    answers(1)
+    t.js(row % (0, "grip") + ".focus()")
+    t.js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))")
+    time.sleep(0.6)
+    check("arrow key", player()["lightsRound"][:35], "sparkle/album/near,layer-flow/rainb")
+    answers(2)
+    t.js(row % (0, "out") + ".click()")
+    time.sleep(0.6)
+    check("removed", (player()["lightsRound"], t.js(here)), ("layer-flow/rainbow/near,flow/one,bar/meter,bar/album,bar/warm", 0))
+    answers(1)
+    t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+    t.until("document.querySelector('#settings')?.hidden === false")
+    check("opens with the last tab", t.js(vis), "lights")
+    t.js(tap % ("lightsBright", "20") + ";" + tap % ("lightsRange", "8"))
+    time.sleep(1)
+    p = player()
+    check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsRange")], ["20", "8"])
+    t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")
+    time.sleep(2)
+    p = player()
+    check("lights back to standard", [str(p[k]) for k in ("lightsRound", "lightsBright", "lightsRange")], [STD, "10", "12"])
     lyrion("cassette", "set", "player:" + player()["id"], "name:font", "value:kalam")
     check("a change made elsewhere shows within 6 s", t.until(on % "font", "kalam", 7), "kalam")
     t.js("window.fetch = () => Promise.reject(new Error('gone'))")
@@ -84,6 +167,10 @@ try:
 finally:
     chrome.terminate()
     chrome.wait()
-    subprocess.run(["rm", "-rf", home])
+    for _ in range(10):                       # its helpers may still be writing
+        shutil.rmtree(home, ignore_errors=True)
+        if not pathlib.Path(home).exists():
+            break
+        time.sleep(0.3)
 print("all ok" if not browser.fails else f"{browser.fails} FAILED")
 sys.exit(bool(browser.fails))
