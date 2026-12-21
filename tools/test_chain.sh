@@ -71,12 +71,12 @@ q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:0\"]]" > /dev/null
 q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:7\"]]" > /dev/null
 check "rings dark, shown to the page" "$(field fx) $(field lit)" "2 0"
 q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:1\"]]" > /dev/null
-q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:1\",\"cover:255,2,0,0,9,255\",\"count:12 moving\"]]" > /dev/null
-check "cover colours and counter, shown to the page" "$(field cover) $(field count)" "255,2,0,0,9,255 12 moving"
-for bad in cover:256,2,0,0,9,255 cover:1,2,3,4,5 cover:1,2,3,4,5,6, cover:1,2,3,4,5,6,7 "count:1000" "count:12 x"; do
+q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:1\",\"cover:255,2,0,0,9,255\",\"count:12 moving\",\"tempo:118\"]]" > /dev/null
+check "cover colours, counter and tempo, shown to the page" "$(field cover) $(field count) $(field tempo)" "255,2,0,0,9,255 12 moving 118"
+for bad in cover:256,2,0,0,9,255 cover:1,2,3,4,5 cover:1,2,3,4,5,6, cover:1,2,3,4,5,6,7 "count:1000" "count:12 x" tempo:0 tempo:999 tempo:12x; do
 	q "[\"$P\",[\"cassette\",\"state\",\"fx:3\",\"$bad\"]]" > /dev/null
 done
-check "bad ones refused" "$(field fx) $(field cover) $(field count)" "2 255,2,0,0,9,255 12 moving"
+check "bad ones refused" "$(field fx) $(field cover) $(field count) $(field tempo)" "2 255,2,0,0,9,255 12 moving 118"
 q "[\"\",[\"cassette\",\"count\",\"player:$P\",\"value:1000\"]]" > /dev/null
 check "bad counter number not ordered" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -c '"setcount"')" 0
 q "[\"\",[\"cassette\",\"count\",\"player:$P\",\"value:007\"]]" > /dev/null
