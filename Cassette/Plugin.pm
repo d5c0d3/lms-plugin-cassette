@@ -3,17 +3,25 @@ package Plugins::Cassette::Plugin;
 # Settings of the Cassette applet (a cassette on a Jivelite screen), kept on
 # the server so that a phone can change them.
 #
-# The values are player preferences plugin.cassette:NAME. Three requests:
+# The values are player preferences plugin.cassette:NAME. The requests:
 #
 #   PLAYERID cassette settings [applet:N] [subscribe:S]
 #       from the applet: the values that are set. applet:N says "this player
 #       has the applet" (N = its version of this interface). With subscribe
-#       the answer comes again after every change.
+#       the answer comes again after every change. It can also hold
+#       fx (which entry of lightsRound runs, as last reported, 0 = none of
+#       them) and show ("NUMBER ENTRY": the last order to show an entry).
+#   PLAYERID cassette state fx:N
+#       from the applet: entry N runs now.
+#   cassette show player:ID entry:N
+#       from the page: show entry N (1 = the first) now. A one-time order, not stored.
 #   cassette players
 #       from the page: every player that has the applet, on or off.
 #   cassette set player:ID name:NAME value:VALUE
 #       from the page. Works for a player that is switched off too: unlike
 #       "playerpref" it needs no connected player.
+#
+# The lights (LED rings) need version 2 of the applet and its Pico.
 
 use strict;
 
@@ -24,6 +32,8 @@ use Slim::Player::Client;
 use Slim::Utils::Log;
 use Slim::Utils::Prefs;
 use Slim::Utils::Prefs::Client;
+
+use Time::HiRes;
 
 use constant NAMESPACE => 'plugin.cassette';
 
@@ -42,7 +52,30 @@ my %VALUES = (
 	albumStyle     => [qw(cover thumb nowindow)],
 	font           => [qw(marker kalam caveat)],
 	blankAfterStop => [qw(10 1 5 30 0)],      # minutes, 0 = never
+	lightsRound    => ['bar/album,sparkle/album/near,flow/one,bar/meter'],   # others: see _allowedRound
+	lightsWin      => [qw(200 400 100)],      # samples
+	lightsBright   => [ 10, 3 .. 9, 11 .. 25 ],    # %
+	lightsRange    => [ 12, 4 .. 11, 13 .. 30 ],   # dB
 );
+
+# The EJECT key steps through lightsRound: up to 6 entries, each an effect with
+# all its settings: "bar/meter,flow/one". The same list is in the applet
+# (Lights.lua), the Pico (lights.py) and the page.
+my $COMBINED = [ [qw(album rainbow warm evening)], [qw(near light)] ];
+my %OPTIONS  = (
+	'bar'           => [ [qw(album meter rainbow warm evening)] ],
+	'flow'          => [ [qw(one every)] ],
+	'sparkle'       => [ [qw(album rainbow)], [qw(near light)] ],
+	'beat-flow'     => $COMBINED,
+	'beat-sparkle'  => $COMBINED,
+	'layer-flow'    => $COMBINED,
+	'layer-sparkle' => $COMBINED,
+	map { $_ => [] } qw(pulse flash album-glow album-rise),
+);
+use constant ROUND_MAX => 6;
+
+# Per player id, not stored: the running entry and the last order to show one
+my ( %fx, %show );
 
 # Also guards "playerpref plugin.cassette:...", which the applet's menu uses
 $prefs->setValidate( sub { _allowed( $_[0], $_[1] ) }, keys %VALUES );
@@ -59,6 +92,8 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch( [ 'cassette', 'settings' ], [ 1, 1, 1, \&settingsQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'players' ],  [ 0, 1, 1, \&playersQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'set' ],      [ 0, 0, 1, \&setCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'show' ],     [ 0, 0, 1, \&showCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'state' ],    [ 1, 0, 1, \&stateCommand ] );
 
 	if (main::WEBUI) {
 		require Plugins::Cassette::Settings;
@@ -71,7 +106,31 @@ sub initPlugin {
 sub _allowed {
 	my ( $name, $value ) = @_;
 
+	return _allowedRound($value) if $name eq 'lightsRound';
 	return defined $value && $VALUES{$name} && grep { $_ eq $value } @{ $VALUES{$name} };
+}
+
+sub _allowedRound {
+	my $value = shift;
+
+	return 0 if !defined $value || $value !~ m{\A[a-z,/-]+\z};
+
+	my @entries = split /,/, $value, -1;
+
+	return @entries <= ROUND_MAX && !grep { !_allowedEntry($_) } @entries;
+}
+
+sub _allowedEntry {
+	my ( $effect, @settings ) = split m{/}, shift, -1;
+
+	my $options = $OPTIONS{ $effect // '' } || return 0;
+	return 0 if @settings != @$options;
+
+	for my $i ( 0 .. $#settings ) {
+		return 0 if !grep { $_ eq $settings[$i] } @{ $options->[$i] };
+	}
+
+	return 1;
 }
 
 # Has this player (an id) the applet?
@@ -101,6 +160,10 @@ sub settingsQuery {
 		$request->addResult( $name, $value ) if _allowed( $name, $value );
 	}
 
+	my $id = $request->client->id;
+	$request->addResult( 'fx',   $fx{$id} )   if defined $fx{$id};
+	$request->addResult( 'show', $show{$id} ) if $show{$id};
+
 	if ( defined( my $timeout = $request->getParam('subscribe') ) ) {
 		$request->registerAutoExecute( $timeout, \&_settingsFilter );
 	}
@@ -108,9 +171,13 @@ sub settingsQuery {
 	$request->setStatusDone();
 }
 
-# Is this notification a change of one of our settings of the same player?
+# Is this notification a change of one of our settings of the same player, or an order to show an entry?
 sub _settingsFilter {
 	my ( $self, $request ) = @_;
+
+	if ( $request->isCommand( [ ['cassette'], ['show'] ] ) ) {
+		return ( $request->getParam('player') || '' ) eq ( $self->clientid || '-' ) ? 1 : 0;
+	}
 
 	return 0 if $request->isNotCommand( [ ['prefset'] ] );
 	return 0 if ( $request->getParam('_namespace') || '' ) ne NAMESPACE;
@@ -146,6 +213,9 @@ sub playersQuery {
 		$request->addResultLoop( 'players_loop', $cnt, 'name',      $name || $id );
 		$request->addResultLoop( 'players_loop', $cnt, 'connected', $client && $client->connected ? 1 : 0 );
 
+		$request->addResultLoop( 'players_loop', $cnt, 'applet',    $cprefs->get('applet') );
+		$request->addResultLoop( 'players_loop', $cnt, 'fx',        $fx{$id} ) if defined $fx{$id};
+
 		for my $setting ( sort keys %VALUES ) {
 			my $value = $cprefs->get($setting);
 			$value = $VALUES{$setting}->[0] if !_allowed( $setting, $value );
@@ -180,6 +250,50 @@ sub setCommand {
 	# a connected player's cached preferences share this data, see
 	# Slim/Utils/Prefs/Client.pm, new()
 	Slim::Utils::Prefs::Client->new( $prefs, $id )->set( $name, $value );
+
+	$request->setStatusDone();
+}
+
+sub showCommand {
+	my $request = shift;
+
+	if ( $request->isNotCommand( [ ['cassette'], ['show'] ] ) ) {
+		$request->setStatusBadDispatch();
+		return;
+	}
+
+	my $id     = $request->getParam('player');
+	my $entry  = $request->getParam('entry') || '';
+	my $client = $id && Slim::Player::Client::getClient($id);
+
+	if ( !hasApplet($id) || !$client || !$client->connected || $entry !~ /\A[1-6]\z/ ) {
+		$log->warn('cassette show: player away or unknown, or bad entry');
+		$request->setStatusBadParams();
+		return;
+	}
+
+	# the time as its number: also new after a restart of the server
+	$show{$id} = sprintf( '%.0f %s', Time::HiRes::time() * 1000, $entry );
+
+	$request->setStatusDone();
+}
+
+sub stateCommand {
+	my $request = shift;
+
+	if ( $request->isNotCommand( [ ['cassette'], ['state'] ] ) ) {
+		$request->setStatusBadDispatch();
+		return;
+	}
+
+	my $entry = $request->getParam('fx') // '';
+
+	if ( $entry !~ /\A[0-6]\z/ ) {
+		$request->setStatusBadParams();
+		return;
+	}
+
+	$fx{ $request->client->id } = $entry;
 
 	$request->setStatusDone();
 }

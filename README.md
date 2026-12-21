@@ -6,6 +6,8 @@ A plugin for [Lyrion Music Server](https://lyrion.org). The Cassette applet show
 - **Playlists and mixes:** one of three handwriting fonts
 - **Screen:** how long the cassette stays after a stop; then the screensaver chosen on the player under "When stopped" comes (a clock, for example), or black
 
+- **Lights** (only with LED rings and their microcontroller, as in the author's boombox): which effects the EJECT key steps through, each with its own colours; brightness, movement and speed
+
 A choice takes effect at once, there is no Save button. English, German and Dutch.
 
 **Status: beta.** The applet itself is not published yet, so the plugin is of no use to others for now.
@@ -29,6 +31,7 @@ The settings are player preferences, `plugin.cassette:NAME`. The applet subscrib
 | `tools/test_saver.sh` | In `test_server.sh`: what SqueezePlay shows after a stop (cassette, then clock or black) |
 | `tools/package.sh VERSION` | Builds `dist/Cassette_VERSION.zip` and `repo.xml` from the current commit, on a build branch |
 | `tools/release.sh` | Takes the last build over to `master` |
+| `html/rings.js` | Stills of the light effects, made by the boombox project from the effect code |
 | `tools/make_font_samples.py` | Draws the font samples of the page |
 
 `master` holds released versions, `v1-buildout` the test builds. Use only one of the two addresses on a server: Lyrion takes the higher version of both.

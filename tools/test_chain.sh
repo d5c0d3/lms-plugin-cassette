@@ -11,6 +11,8 @@ U="$H/.squeezeplay/userpath"
 rm -rf "$H"
 mkdir -p "$U/applets/Cassette/images" "$U/applets/Cassette/fonts" "$U/settings"
 cp "$BOX"/applet/Cassette/*.lua "$BOX/applet/Cassette/strings.txt" "$U/applets/Cassette/"
+# no Pico here: note the orders that reach the applet
+sed -i "s#^function show(n)#&\n\tlocal f = io.open(\"$H/shown\", \"a\"); f:write(n, \"\\\\n\"); f:close()#" "$U/applets/Cassette/Lights.lua"
 cp "$BOX"/art/tape/*.png "$U/applets/Cassette/images/"
 cp "$BOX"/art/fonts/*.ttf "$U/applets/Cassette/fonts/"
 ID=02:00:00:00:00:01
@@ -53,6 +55,24 @@ q "[\"$P\",[\"playerpref\",\"plugin.cassette:font\",\"nonsense\"]]" > /dev/null
 check "nonsense refused, both ways" "$(field font)" kalam
 q "[\"$P\",[\"playerpref\",\"plugin.cassette:albumStyle\",\"thumb\"]]" > /dev/null
 check "playerpref, as the applet's menu sends it" "$(field albumStyle)" thumb
+q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsBright\",\"value:15\"]]" > /dev/null
+q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsRound\",\"value:flow/one,bar/warm\"]]" > /dev/null
+n=0; while ! grep -q 'lightsRound="flow/one,bar/warm"' "$U/settings/Cassette.lua" && [ $n -lt 80 ]; do sleep 0.05; n=$((n+1)); done
+check "light settings reach the applet" "$(grep -c 'lightsBright="15"' "$U/settings/Cassette.lua")$(grep -c 'lightsRound="flow/one,bar/warm"' "$U/settings/Cassette.lua")" 11
+for bad in lightsBright:26 lightsRound:flow lightsRound:flow/one, lightsRound:mirror lightsRound:bar/album/near lightsRound:pulse,pulse,pulse,pulse,pulse,pulse,pulse; do
+	q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:${bad%%:*}\",\"value:${bad#*:}\"]]" > /dev/null
+done
+check "bad light values refused" "$(field lightsBright) $(field lightsRound)" "15 flow/one,bar/warm"
+q "[\"$P\",[\"cassette\",\"state\",\"fx:2\"]]" > /dev/null
+check "running effect shown to the page" "$(field fx)" 2
+q "[\"\",[\"cassette\",\"show\",\"player:$P\",\"entry:7\"]]" > /dev/null
+check "bad entry not ordered" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -c '"show"')" 0
+q "[\"\",[\"cassette\",\"show\",\"player:$P\",\"entry:2\"]]" > /dev/null
+check "order to show an effect" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -cE '"show":"[0-9]{13} 2"')" 1
+q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsBright\",\"value:10\"]]" > /dev/null
+sleep 1
+check "the order reaches the applet, once" "$(cat "$H/shown" 2>/dev/null)" 2
+q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsRound\",\"value:bar/album,sparkle/album/near,flow/one,bar/meter\"]]" > /dev/null
 check "entry among the player settings" \
 	"$(curl -s "http://127.0.0.1:9000/settings/player/basic.html?playerid=$P" | grep -c '"PLUGIN_CASSETTE_NAME"')" 1
 check "its link to the page" "$(curl -s "http://127.0.0.1:9000/plugins/Cassette/settings/player.html?playerid=$P" | grep -c 'plugins/Cassette/index.html?id=')" 1

@@ -82,3 +82,148 @@ PLUGIN_CASSETTE_STANDARD
 	DE	Zurück zum Standard
 	EN	Back to standard
 	NL	Terug naar standaard
+
+PLUGIN_CASSETTE_FX_NOW
+	DE	läuft
+	EN	running
+	NL	actief
+
+PLUGIN_CASSETTE_BRIGHT
+	DE	Helligkeit
+	EN	Brightness
+	NL	Helderheid
+
+PLUGIN_CASSETTE_RANGE
+	DE	Ausschlag
+	EN	Movement
+	NL	Uitslag
+
+PLUGIN_CASSETTE_WIN
+	DE	Tempo
+	EN	Speed
+	NL	Snelheid
+
+PLUGIN_CASSETTE_CALM
+	DE	Ruhig
+	EN	Calm
+	NL	Rustig
+
+PLUGIN_CASSETTE_NORMAL
+	DE	Normal
+	EN	Normal
+	NL	Normaal
+
+PLUGIN_CASSETTE_LIVELY
+	DE	Lebhaft
+	EN	Lively
+	NL	Levendig
+
+PLUGIN_CASSETTE_QUICK
+	DE	Schnell
+	EN	Quick
+	NL	Snel
+
+PLUGIN_CASSETTE_PAL
+	DE	Farben
+	EN	Colours
+	NL	Kleuren
+
+PLUGIN_CASSETTE_PAL_RAINBOW
+	DE	Regenbogen
+	EN	Rainbow
+	NL	Regenboog
+
+PLUGIN_CASSETTE_PAL_WARM
+	DE	Warm
+	EN	Warm
+	NL	Warm
+
+PLUGIN_CASSETTE_PAL_EVENING
+	DE	Abend
+	EN	Evening
+	NL	Avond
+
+PLUGIN_CASSETTE_ONE
+	DE	Farbwechsel
+	EN	Colour change
+	NL	Kleurwissel
+
+PLUGIN_CASSETTE_NEAR
+	DE	Cover mit nur einer Farbe
+	EN	Covers with one colour
+	NL	Hoezen met één kleur
+
+PLUGIN_CASSETTE_NEAR_ON
+	DE	Nachbarfarbe dazu
+	EN	Add a neighbouring colour
+	NL	Buurkleur erbij
+
+PLUGIN_CASSETTE_NEAR_OFF
+	DE	Hellerer Ton dazu
+	EN	Add a lighter shade
+	NL	Lichtere tint erbij
+
+PLUGIN_CASSETTE_LIGHTS
+	DE	Licht
+	EN	Lights
+	NL	Lampen
+
+PLUGIN_CASSETTE_OWN
+	DE	Einstellungen für
+	EN	Settings for
+	NL	Instellingen voor
+
+PLUGIN_CASSETTE_OWN_NONE
+	DE	Dieser Effekt hat keine eigenen Einstellungen.
+	EN	This effect has no settings of its own.
+	NL	Dit effect heeft geen eigen instellingen.
+
+PLUGIN_CASSETTE_ALL
+	DE	Für alle Effekte
+	EN	For all effects
+	NL	Voor alle effecten
+
+PLUGIN_CASSETTE_FX
+	DE	Effekte auf der Taste EJECT
+	EN	Effects on the EJECT key
+	NL	Effecten op de toets EJECT
+
+PLUGIN_CASSETTE_FX_HINT
+	DE	Antippen zeigt den Effekt sofort. Am Griff ≡ ziehen ändert die Reihenfolge. Nummer 1 läuft nach dem Einschalten.
+	EN	Tap one to see it now. Drag the handle ≡ to change the order. Number 1 runs after switching on.
+	NL	Tik er een aan om hem nu te zien. Sleep aan de greep ≡ om de volgorde te wijzigen. Nummer 1 loopt na het inschakelen.
+
+PLUGIN_CASSETTE_FX_MOVE
+	DE	Verschieben (auch mit den Pfeiltasten)
+	EN	Move (also with the arrow keys)
+	NL	Verplaatsen (ook met de pijltjestoetsen)
+
+PLUGIN_CASSETTE_FX_ADD
+	DE	Effekt hinzufügen
+	EN	Add effect
+	NL	Effect toevoegen
+
+PLUGIN_CASSETTE_FX_REMOVE
+	DE	Entfernen
+	EN	Remove
+	NL	Verwijderen
+
+PLUGIN_CASSETTE_PAL_ALBUM
+	DE	Cover
+	EN	Cover
+	NL	Hoes
+
+PLUGIN_CASSETTE_PAL_METER
+	DE	Grün bis Rot
+	EN	Green to red
+	NL	Groen naar rood
+
+PLUGIN_CASSETTE_ONE_ON
+	DE	Schlag 1 und 3
+	EN	Beats 1 and 3
+	NL	Tel 1 en 3
+
+PLUGIN_CASSETTE_ONE_OFF
+	DE	Jeder Schlag
+	EN	Every beat
+	NL	Elke tel
