@@ -196,20 +196,20 @@ button:focus-visible, select:focus-visible { outline:3px solid var(--accent); ou
 	</section>
 
 	<section class="lights">
-		<div class="head"><h2 id="h12">[% "PLUGIN_CASSETTE_RANGE" | string %]</h2><button class="std" data-std="lightsRange">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
-		<div class="choices three plain" role="radiogroup" aria-labelledby="h12" data-name="lightsRange">
-			<button class="pick" role="radio" data-value="18">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
-			<button class="pick" role="radio" data-value="12">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
-			<button class="pick" role="radio" data-value="8">[% "PLUGIN_CASSETTE_LIVELY" | string %]</button>
+		<div class="head"><h2 id="h12">[% "PLUGIN_CASSETTE_MOVE" | string %]</h2><button class="std" data-std="lightsMove">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="choices three plain" role="radiogroup" aria-labelledby="h12" data-name="lightsMove">
+			<button class="pick" role="radio" data-value="calm">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
+			<button class="pick" role="radio" data-value="normal">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
+			<button class="pick" role="radio" data-value="lively">[% "PLUGIN_CASSETTE_LIVELY" | string %]</button>
 		</div>
 	</section>
 
 	<section class="lights">
-		<div class="head"><h2 id="h13">[% "PLUGIN_CASSETTE_WIN" | string %]</h2><button class="std" data-std="lightsWin">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
-		<div class="choices three plain" role="radiogroup" aria-labelledby="h13" data-name="lightsWin">
-			<button class="pick" role="radio" data-value="400">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
-			<button class="pick" role="radio" data-value="200">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
-			<button class="pick" role="radio" data-value="100">[% "PLUGIN_CASSETTE_QUICK" | string %]</button>
+		<div class="head"><h2 id="h13">[% "PLUGIN_CASSETTE_SPEED" | string %]</h2><button class="std" data-std="lightsSpeed">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="choices three plain" role="radiogroup" aria-labelledby="h13" data-name="lightsSpeed">
+			<button class="pick" role="radio" data-value="calm">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
+			<button class="pick" role="radio" data-value="normal">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
+			<button class="pick" role="radio" data-value="quick">[% "PLUGIN_CASSETTE_QUICK" | string %]</button>
 		</div>
 	</section>
 	</div>
@@ -220,7 +220,7 @@ button:focus-visible, select:focus-visible { outline:3px solid var(--accent); ou
 <script>
 "use strict";
 const STANDARD = { albumStyle: "cover", font: "marker", blankAfterStop: "10",
-	lightsRound: "bar/album,sparkle/album/near,flow/one,bar/meter", lightsWin: "200", lightsBright: "10", lightsRange: "12" };
+	lightsRound: "bar/album,sparkle/album/near,flow/one,bar/meter", lightsSpeed: "normal", lightsBright: "10", lightsMove: "normal" };
 // Entries of the EJECT round: "effect/setting/setting", as in Plugin.pm. Here: how each effect starts when added
 const EFFECTS = {
 	"bar": ["Bar", "/album"], "flow": ["Flow", "/one"], "sparkle": ["Sparkle", "/album/near"], "pulse": ["Pulse", ""], "flash": ["Flash", ""],
