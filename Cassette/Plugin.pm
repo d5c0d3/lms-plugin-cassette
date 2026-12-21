@@ -30,6 +30,7 @@ use base qw(Slim::Plugin::Base);
 use Slim::Control::Request;
 use Slim::Player::Client;
 use Slim::Utils::Log;
+use Slim::Utils::PluginManager;
 use Slim::Utils::Prefs;
 use Slim::Utils::Prefs::Client;
 
@@ -101,6 +102,18 @@ sub initPlugin {
 	}
 
 	$class->SUPER::initPlugin(@_);
+}
+
+# Material Skin: a button in its player settings (html/material.js)
+sub postinitPlugin {
+	my $class = shift;
+
+	if ( Slim::Utils::PluginManager->isEnabled('Plugins::MaterialSkin::Plugin') && Plugins::MaterialSkin::Plugin->can('registerPluginJS') ) {
+		eval {
+			Plugins::MaterialSkin::Plugin::registerPluginJS( 'plugins/Cassette/html/material.js?v=' . ( $class->_pluginDataFor('version') || 0 ) );
+			1;
+		} or $log->warn("No button in Material Skin: $@");
+	}
 }
 
 sub _allowed {

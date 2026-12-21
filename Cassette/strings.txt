@@ -237,3 +237,63 @@ PLUGIN_CASSETTE_FX_CHOOSE
 	DE	Noch nicht dabei: antippen zum Hinzufügen
 	EN	Not added yet: tap one to add it
 	NL	Nog niet toegevoegd: tik er een aan
+
+PLUGIN_CASSETTE_BUTTON
+	DE	Aussehen der Kassette, Effekte der Lichter.
+	EN	Look of the cassette, effects of the lights.
+	NL	Uiterlijk van de cassette, effecten van de lampjes.
+
+PLUGIN_CASSETTE_ABOUT_BAR
+	DE	Pegel von unten an beiden Seiten hoch, ein Licht bleibt kurz am höchsten Punkt.
+	EN	A level meter up both sides; one light stays at the highest point for a moment.
+	NL	Een meter langs beide kanten omhoog; één lampje blijft even op het hoogste punt.
+
+PLUGIN_CASSETTE_ABOUT_FLOW
+	DE	Farben laufen im Tempo der Musik um den Ring.
+	EN	Colours run round the ring at the tempo of the music.
+	NL	Kleuren lopen in het tempo van de muziek de ring rond.
+
+PLUGIN_CASSETTE_ABOUT_SPARKLE
+	DE	Einzelne Lichter funkeln, bei jedem Schlag viele auf einmal.
+	EN	Single lights sparkle, many at once on every beat.
+	NL	Losse lampjes fonkelen, bij elke tel veel tegelijk.
+
+PLUGIN_CASSETTE_ABOUT_PULSE
+	DE	Der ganze Ring folgt der Lautstärke, die Farbe wechselt langsam.
+	EN	The whole ring follows the loudness; its colour changes slowly.
+	NL	De hele ring volgt het volume; de kleur verandert langzaam.
+
+PLUGIN_CASSETTE_ABOUT_FLASH
+	DE	Der ganze Ring blitzt bei jedem Schlag in einer neuen Farbe.
+	EN	The whole ring flashes in a new colour on every beat.
+	NL	De hele ring flitst bij elke tel in een nieuwe kleur.
+
+PLUGIN_CASSETTE_ABOUT_ALBUM_GLOW
+	DE	Der Ring glüht in der Farbe des Covers, die Schläge bringen die zweite Farbe.
+	EN	The ring glows in the cover's colour; the beats bring in the second one.
+	NL	De ring gloeit in de kleur van de hoes; de tellen brengen de tweede kleur.
+
+PLUGIN_CASSETTE_ABOUT_ALBUM_RISE
+	DE	Die zweite Farbe des Covers steigt mit der Musik von unten auf.
+	EN	The cover's second colour rises from the bottom with the music.
+	NL	De tweede kleur van de hoes stijgt met de muziek van onderen op.
+
+PLUGIN_CASSETTE_ABOUT_BEAT_FLOW
+	DE	Blitze auf den Schlag, dazwischen ziehen sanfte Streifen.
+	EN	Flashes on the beat, soft bands moving in between.
+	NL	Flitsen op de tel, daartussen bewegen zachte banen.
+
+PLUGIN_CASSETTE_ABOUT_BEAT_SPARKLE
+	DE	Blitze auf den Schlag, dazwischen funkelt es.
+	EN	Flashes on the beat, sparkles in between.
+	NL	Flitsen op de tel, daartussen fonkelt het.
+
+PLUGIN_CASSETTE_ABOUT_LAYER_FLOW
+	DE	Lange Töne lassen Streifen aufsteigen, die Schläge blitzen darüber.
+	EN	Long notes make bands of light climb; the beats flash over them.
+	NL	Lange tonen laten lichtbanen stijgen; de tellen flitsen eroverheen.
+
+PLUGIN_CASSETTE_ABOUT_LAYER_SPARKLE
+	DE	Lange Töne lassen es funkeln, die Schläge blitzen darüber.
+	EN	Long notes sparkle; the beats flash over them.
+	NL	Lange tonen fonkelen; de tellen flitsen eroverheen.

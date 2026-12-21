@@ -53,6 +53,31 @@ def main():
             t.js(f'bus.$emit("dlg.open", "playersettings", {STORE}.player); 0')
             find = '[...document.querySelectorAll("#player-settings button")].find(b => b.textContent.trim().endsWith("Extra settings"))'
             t.until(f"!!{find}", True, 5)
+            own = 'document.querySelector("#cassette-button button")'
+            tp.check(f"{name}: a button of its own", t.until(f"!!{own}", True, 5), True)
+            t.js(own + ".scrollIntoView({block: 'center'}); 0")
+            time.sleep(0.5)
+            t.picture(f"material-{name}-button.png")
+            row = '[...document.querySelectorAll("#player-settings .other-setting button")].map(b => b.innerText.replace(/^.*\\n/, "").trim())'
+            print("     ", t.js(row + ".join(' | ')"))
+            d = '(() => { for (let e = document.getElementById("player-settings"); e; e = e.parentElement) for (let v = e.__vue__; v; v = v.$parent) if (v.playerLink !== undefined || v.fetchPlugins) return v })()'
+            names = row + ".join(' | ')"
+            t.js(f"{d}.playerLink = 'http://10.9.9.9/'; 0")
+            tp.check(f"{name}: above Configuration", t.until(names, "Sleep | Extra settings | Cassette | Configuration", 3), "Sleep | Extra settings | Cassette | Configuration")
+            t.js(f"window.wasId = {d}.playerId; {d}.playerId = '00:00:00:00:00:99'; 0")
+            tp.check(f"{name}: not for a player without the applet", t.until(names, "Sleep | Extra settings | Configuration", 3), "Sleep | Extra settings | Configuration")
+            t.js(f"{d}.playerId = wasId; 0")
+            tp.check(f"{name}: back again, once", t.until(names, "Sleep | Extra settings | Cassette | Configuration", 3), "Sleep | Extra settings | Cassette | Configuration")
+            t.js(own + ".click(); 0")
+            direct = '[...document.querySelectorAll("iframe")].find(f => f.contentDocument?.getElementById("settings"))'
+            tp.check(f"{name}: it opens the page for this player", t.until(f"{direct}?.contentDocument.getElementById('name').textContent", "Test box", 6), "Test box")
+            time.sleep(0.7)
+            t.picture(f"material-{name}-direct.png")
+            t.send("Page.navigate", url=tp.BASE + "/material/")
+            t.until(f'!!document.querySelector("#app")?.__vue__ && !!{STORE}.player', True, 10)
+            time.sleep(1)
+            t.js(f'bus.$emit("dlg.open", "playersettings", {STORE}.player); 0')
+            t.until(f"!!{find}", True, 5)
             t.js(f"{find}.click(); 0")
             outer = '[...document.querySelectorAll("iframe")].find(f => f.src.includes("settings/player/basic"))'
             choice = f'[...({outer}?.contentDocument?.querySelectorAll("select") || [])].find(s => [...s.options].some(o => o.text == "Cassette"))'
