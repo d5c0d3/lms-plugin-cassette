@@ -10,9 +10,9 @@ package Plugins::Cassette::Plugin;
 #       has the applet" (N = its version of this interface). With subscribe
 #       the answer comes again after every change. It can also hold
 #       fx (which entry of lightsRound runs, as last reported, 0 = none of
-#       them) and show ("NUMBER ENTRY": the last order to show an entry).
-#   PLAYERID cassette state fx:N
-#       from the applet: entry N runs now.
+#       them), lit (1: the rings are lit, 0: dark) and show ("NUMBER ENTRY": the last order to show an entry).
+#   PLAYERID cassette state fx:N [lit:0|1]
+#       from the applet: entry N runs now; the rings are dark or lit.
 #   cassette show player:ID entry:N
 #       from the page: show entry N (1 = the first) now. A one-time order, not stored.
 #   cassette players
@@ -75,7 +75,7 @@ my %OPTIONS  = (
 use constant ROUND_MAX => 6;
 
 # Per player id, not stored: the running entry and the last order to show one
-my ( %fx, %show );
+my ( %fx, %lit, %show );
 
 # Also guards "playerpref plugin.cassette:...", which the applet's menu uses
 $prefs->setValidate( sub { _allowed( $_[0], $_[1] ) }, keys %VALUES );
@@ -162,6 +162,7 @@ sub settingsQuery {
 
 	my $id = $request->client->id;
 	$request->addResult( 'fx',   $fx{$id} )   if defined $fx{$id};
+	$request->addResult( 'lit',  $lit{$id} )  if defined $lit{$id};
 	$request->addResult( 'show', $show{$id} ) if $show{$id};
 
 	if ( defined( my $timeout = $request->getParam('subscribe') ) ) {
@@ -215,6 +216,7 @@ sub playersQuery {
 
 		$request->addResultLoop( 'players_loop', $cnt, 'applet',    $cprefs->get('applet') );
 		$request->addResultLoop( 'players_loop', $cnt, 'fx',        $fx{$id} ) if defined $fx{$id};
+		$request->addResultLoop( 'players_loop', $cnt, 'lit',       $lit{$id} ) if defined $lit{$id};
 
 		for my $setting ( sort keys %VALUES ) {
 			my $value = $cprefs->get($setting);
@@ -287,13 +289,15 @@ sub stateCommand {
 	}
 
 	my $entry = $request->getParam('fx') // '';
+	my $lit   = $request->getParam('lit');
 
-	if ( $entry !~ /\A[0-6]\z/ ) {
+	if ( $entry !~ /\A[0-6]\z/ || defined $lit && $lit !~ /\A[01]\z/ ) {
 		$request->setStatusBadParams();
 		return;
 	}
 
-	$fx{ $request->client->id } = $entry;
+	$fx{ $request->client->id }  = $entry;
+	$lit{ $request->client->id } = $lit if defined $lit;
 
 	$request->setStatusDone();
 }

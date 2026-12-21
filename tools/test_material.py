@@ -7,6 +7,7 @@ Usage: test_material.py OUT_DIR
 """
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -84,7 +85,11 @@ def main():
     finally:
         chromium.terminate()
         chromium.wait()
-        subprocess.run(["rm", "-rf", home])
+        for _ in range(10):                       # its helpers may still be writing
+            shutil.rmtree(home, ignore_errors=True)
+            if not pathlib.Path(home).exists():
+                break
+            time.sleep(0.3)
     print("all ok" if not tp.fails else f"{tp.fails} FAILED")
     return 1 if tp.fails else 0
 

@@ -31,11 +31,11 @@ The settings are player preferences, `plugin.cassette:NAME`. The applet subscrib
 | `tools/test_saver.sh` | In `test_server.sh`: what SqueezePlay shows after a stop (cassette, then clock or black) |
 | `tools/package.sh VERSION` | Builds `dist/Cassette_VERSION.zip` and `repo.xml` from the current commit, on a build branch |
 | `tools/release.sh` | Takes the last build over to `master` |
-| `html/rings.js` | Stills of the light effects, made by the boombox project from the effect code |
+| `html/loops/` | The moving rings, 4 s of every light effect for each speed and movement, made by the boombox project from the effect code |
 | `tools/make_font_samples.py` | Draws the font samples of the page |
 
 `master` holds released versions, `v1-buildout` the test builds. Use only one of the two addresses on a server: Lyrion takes the higher version of both.
 
 ## Licence
 
-GPL 2, see [LICENSE](LICENSE). The font samples are drawn with Permanent Marker (Apache License 2.0), Kalam and Caveat (SIL Open Font License 1.1).
+GPL 2, see [LICENSE](LICENSE). The page uses Jost (SIL Open Font License 1.1, see `html/Jost-OFL.txt`). The font samples are drawn with Permanent Marker (Apache License 2.0), Kalam and Caveat (SIL Open Font License 1.1).
