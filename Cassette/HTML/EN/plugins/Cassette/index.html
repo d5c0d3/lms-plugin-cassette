@@ -106,15 +106,21 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 #tools button:disabled { opacity:.35; cursor:default }
 #tools #out { color:var(--warn) }
 /* the tape counter */
-#drums { display:flex; gap:5px; width:max-content; margin:8px 0 0; padding:9px 10px; background:#0a0a0b; border:1px solid #62666a; border-radius:9px }
-#drums span { width:42px; padding:3px 0; text-align:center; font-size:38px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; color:#f3f1ee; background:linear-gradient(#08080a, #35363a 45%, #35363a 55%, #08080a); border-radius:4px }
-#drums.unsure span { color:var(--warn) }
-#countForm { display:flex; gap:10px; margin-top:4px }
-#countForm input { width:110px; min-height:48px; padding:0 14px; font:inherit; font-size:22px; font-variant-numeric:tabular-nums; letter-spacing:.12em; color:var(--text); background:var(--card); border:1.5px solid var(--line); border-radius:12px }
-#countForm input:focus-visible { outline:3px solid var(--accent); outline-offset:2px }
-#countForm button { padding:0 22px; font-weight:600; color:#0e0d12; background:var(--accent); border-radius:12px }
-.inside.light #countForm button { color:#fff }
-#countForm button:disabled { opacity:.4; cursor:default }
+#dial { display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px; margin-top:8px }
+#drums { display:flex; gap:5px; padding:8px 9px; background:#0a0a0b; border:1px solid #62666a; border-radius:12px }
+/* a drum: the digit, and a bit of the ones before and after it */
+#drums span { position:relative; width:50px; height:96px; overflow:hidden; background:#2c2d32; border-radius:6px; cursor:ns-resize; touch-action:none; user-select:none; -webkit-user-select:none }
+#drums span::after { content:""; position:absolute; inset:0; background:linear-gradient(#08080af2, #08080a80 26%, #08080a00 36% 64%, #08080a80 74%, #08080af2) }
+#drums span:focus-visible { outline:3px solid var(--accent); outline-offset:1px }
+#drums i { position:absolute; left:0; right:0; top:-28px; font-style:normal; font-size:38px; font-weight:600; line-height:50.6px; text-align:center; white-space:pre-line; font-variant-numeric:tabular-nums; color:#f3f1ee }
+#drums.unsure i { color:var(--warn) }
+#drums.dialled { border-color:var(--accent); box-shadow:0 0 0 1.5px var(--accent) }
+#drums.none span { cursor:default; opacity:.5 }
+#dial button { padding:0 22px; border-radius:12px }
+#countSet { font-weight:600; color:#0e0d12; background:var(--accent) }
+.inside.light #countSet { color:#fff }
+#countSet:disabled { opacity:.4; cursor:default }
+#countNot { margin-left:-8px; color:var(--soft) }
 #note { position:fixed; left:16px; right:16px; bottom:16px; max-width:528px; margin:auto; padding:14px 16px; background:var(--card); color:var(--warn); border:1px solid var(--warn); border-radius:10px }
 </style>
 </head>
@@ -269,13 +275,9 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 	<div id="counter" role="tabpanel" aria-labelledby="tab-counter" hidden>
 	<section>
 		<div class="head"><h2>[% "PLUGIN_CASSETTE_COUNT_NOW" | string %]</h2></div>
-		<div id="drums" role="img"><span></span><span></span><span></span></div>
-		<p class="hint" id="countSays"></p>
-	</section>
-
-	<section>
-		<div class="head"><h2>[% "PLUGIN_CASSETTE_COUNT_SET" | string %]</h2></div>
-		<form id="countForm" autocomplete="off"><input id="countIn" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" placeholder="000" aria-label="[% "PLUGIN_CASSETTE_COUNT_SEE" | string %]"><button id="countSet" disabled>[% "PLUGIN_CASSETTE_COUNT_BUTTON" | string %]</button></form>
+		<div id="dial"><div id="drums"><span role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="9" aria-label="[% "PLUGIN_CASSETTE_COUNT_SEE" | string %], 1/3"><i></i></span><span role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="9" aria-label="[% "PLUGIN_CASSETTE_COUNT_SEE" | string %], 2/3"><i></i></span><span role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="9" aria-label="[% "PLUGIN_CASSETTE_COUNT_SEE" | string %], 3/3"><i></i></span></div>
+		<div><button id="countSet" disabled>[% "PLUGIN_CASSETTE_COUNT_BUTTON" | string %]</button> <button id="countNot" hidden>[% "PLUGIN_CASSETTE_COUNT_CANCEL" | string %]</button></div></div>
+		<p class="hint" id="countSays" role="status"></p>
 		<p class="hint">[% "PLUGIN_CASSETTE_COUNT_SET_HINT" | string %]</p>
 	</section>
 
@@ -329,7 +331,7 @@ const ABOUT = {
 };
 const TEXT = { lyrion: "[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]", album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
 	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
-const COUNTS = { "": "[% "PLUGIN_CASSETTE_COUNT_OK" | string %]", moving: "[% "PLUGIN_CASSETTE_COUNT_MOVING" | string %]", part: "[% "PLUGIN_CASSETTE_COUNT_PART" | string %]", lost: "[% "PLUGIN_CASSETTE_COUNT_LOST" | string %]", none: "[% "PLUGIN_CASSETTE_COUNT_NONE" | string %]" };
+const COUNTS = { "": "[% "PLUGIN_CASSETTE_COUNT_OK" | string %]", moving: "[% "PLUGIN_CASSETTE_COUNT_MOVING" | string %]", part: "[% "PLUGIN_CASSETTE_COUNT_PART" | string %]", lost: "[% "PLUGIN_CASSETTE_COUNT_LOST" | string %]", none: "[% "PLUGIN_CASSETTE_COUNT_NONE" | string %]", dial: "[% "PLUGIN_CASSETTE_COUNT_DIAL" | string %]" };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
 let sends = 0;               // taps so far: an answer asked for before one is old
@@ -396,26 +398,80 @@ function show() {
 	for (const b of document.querySelectorAll("[data-std]")) b.hidden = String(p[b.dataset.std]) === STANDARD[b.dataset.std];
 }
 
-// "12", "12 part", "12 moving", "12 lost", or nothing yet
+// The tape counter: "12", "12 part", "12 moving", "12 lost", or nothing yet.
+// dial: the digits while the user turns them; they count only with "Set"
+let dial = null, dialOf;
+const drums = [...$("drums").children];
 function counter(p) {
 	const [n, how = ""] = p.connected && p.count !== undefined ? String(p.count).split(" ") : ["", "none"];
-	const digits = n === "" ? "---" : n.padStart(3, "0");
-	[...$("drums").children].forEach((d, i) => { d.textContent = digits[i]; });
-	$("drums").setAttribute("aria-label", digits);
-	$("drums").className = how === "lost" ? "unsure" : "";
-	$("countSays").textContent = COUNTS[how];
-	$("countSet").disabled = how === "none" || !/^\d{1,3}$/.test($("countIn").value);
+	if (how === "none" || dialOf !== p.id) dial = null;
+	dialOf = p.id;
+	const digits = dial || (n === "" ? null : [...n.padStart(3, "0")].map(Number));
+	drums.forEach((d, i) => {
+		const v = digits ? digits[i] : "\u2013", text = digits ? [(v + 9) % 10, v, (v + 1) % 10].join("\n") : "\n" + v;
+		if (d.firstChild.textContent !== text) d.firstChild.textContent = text;
+		d.setAttribute("aria-valuenow", digits ? v : 0);
+		d.setAttribute("aria-valuetext", v);
+		d.setAttribute("aria-disabled", !digits);
+	});
+	$("drums").className = how === "none" ? "none" : dial ? "dialled" : how === "lost" ? "unsure" : "";
+	$("countSays").textContent = COUNTS[dial ? "dial" : how];
+	$("countSet").disabled = !dial && how !== "lost";        // lost: the number may be right after all
+	$("countNot").hidden = !dial;
 }
-$("countIn").addEventListener("input", () => { const p = player(); if (p) counter(p); });
-$("countForm").addEventListener("submit", e => {
-	const p = player(), n = $("countIn").value;
-	e.preventDefault();
-	if (!p || $("countSet").disabled) return;
-	p.count = String(+n);     // shown at once; load() brings the true state
-	$("countIn").value = "";
-	$("countIn").blur();
+function turn(drum, by) {
+	const p = player(), i = drums.indexOf(drum);
+	if (!p || $("drums").className === "none") return false;
+	dial = dial || drums.map(d => +d.getAttribute("aria-valuenow"));
+	dial[i] = (dial[i] + by % 10 + 10) % 10;
+	counter(p);
+	return true;
+}
+// A finger or the mouse pulls the drum: up to the next digit, down to the one before
+const DIGIT = 50.6;
+for (const d of drums) {
+	let y = null, wheel = 0;
+	const slide = px => { d.firstChild.style.transform = px ? `translateY(${px}px)` : ""; };
+	d.addEventListener("pointerdown", e => {
+		if (e.button || !e.isPrimary || $("drums").className === "none") return;
+		y = e.clientY;
+		d.setPointerCapture(e.pointerId);
+	});
+	d.addEventListener("pointermove", e => {
+		if (y === null) return;
+		const steps = Math.round((y - e.clientY) / DIGIT);
+		if (steps && turn(d, steps)) y -= steps * DIGIT;
+		slide(e.clientY - y);
+	});
+	for (const end of ["pointerup", "pointercancel"]) d.addEventListener(end, () => { y = null; slide(0); });
+	d.addEventListener("wheel", e => {
+		if (e.ctrlKey || $("drums").className === "none") return;
+		e.preventDefault();
+		wheel += e.deltaMode ? e.deltaY * 40 : e.deltaY;     // a touchpad sends many small ones
+		if (Math.abs(wheel) < 40) return;
+		turn(d, Math.sign(wheel));
+		wheel = 0;
+	}, { passive: false });
+	d.addEventListener("keydown", e => {
+		const i = drums.indexOf(d), by = { ArrowUp: 1, ArrowDown: -1 }[e.key], side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+		if (by) turn(d, by);
+		else if (side) drums[i + side]?.focus();
+		else if (/^\d$/.test(e.key)) { if (turn(d, e.key - d.getAttribute("aria-valuenow"))) (drums[i + 1] || $("countSet")).focus(); }
+		else if (e.key === "Enter") $("countSet").click();
+		else if (e.key === "Escape") $("countNot").click();
+		else return;
+		e.preventDefault();
+	});
+}
+$("countNot").addEventListener("click", () => { dial = null; show(); });
+$("countSet").addEventListener("click", () => {
+	const p = player();
+	if (!p) return;
+	const n = drums.reduce((sum, d) => sum * 10 + +d.getAttribute("aria-valuenow"), 0);
+	dial = null;
+	p.count = String(n);      // shown at once; load() brings the true state
 	sends++;
-	waiting.set(p.id + " count", ["cassette", "count", "player:" + p.id, "value:" + +n]);
+	waiting.set(p.id + " count", ["cassette", "count", "player:" + p.id, "value:" + n]);
 	show(); note();
 	if (!sending) send();
 });

@@ -233,20 +233,49 @@ try:
     check("none known: the examples", t.until("coloursOf", "", 4), "")
 
     # the counter
-    says = "$('drums').getAttribute('aria-label') + ' ' + $('countSays').textContent.slice(0, 12)"
+    says = "drums.map(d => d.getAttribute('aria-valuetext')).join('') + ' ' + $('countSays').textContent.slice(0, 12)"
     t.js("$('tab-counter').click()")
     check("tab: counter", t.js(vis), "counter")
-    check("nothing heard from it yet", (t.js(says), t.js("$('countSet').disabled")), ("--- The counter ", True))
+    check("nothing heard from it yet", (t.js(says), t.js("$('countSet').disabled")), ("\u2013\u2013\u2013 The counter ", True))
     for state, want in (("7", "007 This is wher"), ("12 moving", "012 Turning to t"), ("12 part", "012 Stopped betw"), ("12 lost", "012 The box was ")):
         lyrion("cassette", "state", "fx:1", "lit:1", "count:" + state, player=me)
         check("counter " + state, t.until(says, want, 4), want)
     t.picture("counter-lost.png")
     lyrion("cassette", "state", "fx:1", "lit:1", "count:12", player=me)
     t.until(says, "012 This is wher", 4)
-    typed = "(v => { $('countIn').value = v; $('countIn').dispatchEvent(new Event('input')); return $('countSet').disabled })('%s')"
-    check("only numbers can be set", [t.js(typed % v) for v in ("", "x", "-1", "12a", "15")], [True, True, True, True, False])
+    where = "JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(drums[%d].getBoundingClientRect()))"
+    number = "drums.map(d => d.getAttribute('aria-valuenow')).join('')"
+
+    def slide(i, digits):                 # a finger pulls drum i; up: higher digits
+        x, y = json.loads(t.js(where % i))
+        finger("Start", x, y)
+        for k in range(1, 9):
+            finger("Move", x, y - digits * 50.6 * k / 8)
+        finger("End")
+
+    before = lyrion("cassette", "settings", player=me).get("setcount")      # test_chain.sh ordered one
+    check("nothing to set before a digit is turned", t.js("$('countSet').disabled && $('countNot').hidden"), True)
+    slide(2, 3)
+    check("finger pulls up 3 digits", (t.js(number), t.js(says)), ("015", "015 Not set yet."))
+    slide(1, -2)
+    check("pulls down 2: over the 0", t.js(number), "095")
+    check("the page did not scroll with it", t.js("scrollY"), 0)
+    time.sleep(2.5)
+    check("stays while the page asks for the state", t.js(number), "095")
     t.picture("counter.png")
-    t.js("$('countSet').click()")
+    t.js("$('countNot').click()")
+    check("cancel: the box's number again", t.js(says), "012 This is wher")
+    x, y = json.loads(t.js(where % 2))
+    for dy in (100, 100, 100, 100, -100):
+        t.send("Input.dispatchMouseEvent", type="mouseWheel", x=x, y=y, deltaX=0, deltaY=dy)
+    check("mouse wheel: 4 on, 1 back", t.until(number, "015", 2), "015")
+    t.js("drums[0].focus()")
+    for key in ("3", "ArrowUp", "ArrowRight", "7"):
+        t.send("Input.dispatchKeyEvent", type="keyDown", key=key, text=key if len(key) == 1 else "")
+        t.send("Input.dispatchKeyEvent", type="keyUp", key=key)
+    check("keys: typed, or up and down", (t.js(number), t.js("document.activeElement.id")), ("327", "countSet"))
+    check("nothing sent so far", lyrion("cassette", "settings", player=me).get("setcount"), before)
+    t.js("$('countNot').click(); turn(drums[2], 3); $('countSet').click()")
     check("set: shown at once", t.js(says)[:3], "015")
     time.sleep(0.6)
     check("... and ordered", lyrion("cassette", "settings", player=me).get("setcount", " ").split()[1:], ["15"])

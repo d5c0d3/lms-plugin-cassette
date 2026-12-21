@@ -334,19 +334,14 @@ PLUGIN_CASSETTE_COUNT_PART
 	NL	Staat tussen dit getal en het volgende.
 
 PLUGIN_CASSETTE_COUNT_LOST
-	DE	Das Gerät wurde beim Drehen ausgeschaltet, die Zahl ist unsicher. Bitte unten einstellen.
-	EN	The box was switched off while it was turning, so this number is not certain. Please set it below.
-	NL	Het apparaat ging uit tijdens het draaien, dit getal is niet zeker. Stel het hieronder in.
+	DE	Das Gerät wurde beim Drehen ausgeschaltet, die Zahl ist unsicher. Bitte am Gerät nachsehen und hier einstellen.
+	EN	The box was switched off while it was turning, so this number is not certain. Please look at the box and set it here.
+	NL	Het apparaat ging uit tijdens het draaien, dit getal is niet zeker. Kijk op het apparaat en stel het hier in.
 
 PLUGIN_CASSETTE_COUNT_NONE
 	DE	Das Zählwerk hat sich noch nicht gemeldet.
 	EN	The counter has not answered yet.
 	NL	De teller heeft nog niet geantwoord.
-
-PLUGIN_CASSETTE_COUNT_SET
-	DE	Am Gerät steht etwas anderes?
-	EN	Does the box show another number?
-	NL	Staat er op het apparaat iets anders?
 
 PLUGIN_CASSETTE_COUNT_SEE
 	DE	Zahl am Gerät
@@ -359,9 +354,9 @@ PLUGIN_CASSETTE_COUNT_BUTTON
 	NL	Instellen
 
 PLUGIN_CASSETTE_COUNT_SET_HINT
-	DE	Die Zahl eingeben, die am Gerät zu sehen ist. Solange Musik läuft, dreht es sich danach von selbst auf die richtige.
-	EN	Type the number you see on the box. While music plays, it then turns to the right one by itself.
-	NL	Typ het getal dat op het apparaat staat. Terwijl er muziek speelt, draait hij daarna vanzelf naar het juiste.
+	DE	Am Gerät steht eine andere Zahl? Die Ziffern hier auf diese Zahl schieben (oder mit dem Mausrad drehen) und auf „Einstellen“ tippen. Solange Musik läuft, dreht sich das Zählwerk danach von selbst auf die richtige.
+	EN	Does the box show another number? Slide the digits here to that number (or use the mouse wheel) and tap “Set”. While music plays, the counter then turns to the right one by itself.
+	NL	Staat er op het apparaat een ander getal? Schuif de cijfers hier naar dat getal (of gebruik het muiswiel) en tik op ‘Instellen’. Terwijl er muziek speelt, draait de teller daarna vanzelf naar het juiste.
 
 PLUGIN_CASSETTE_COUNT_RADIO
 	DE	Bei Radiosendern
@@ -382,3 +377,13 @@ PLUGIN_CASSETTE_COUNT_RADIO_HINT
 	DE	Die Minuten laufen nach einer Pause weiter. Ein anderer Sender beginnt bei 000. Bei Musik zeigt das Zählwerk den Platz des Stücks in der Warteschlange.
 	EN	The minutes go on after a pause. Another station starts at 000. With music, the counter shows the song's place in the queue.
 	NL	De minuten lopen door na een pauze. Een andere zender begint bij 000. Bij muziek toont de teller de plaats van het nummer in de wachtrij.
+
+PLUGIN_CASSETTE_COUNT_DIAL
+	DE	Noch nicht eingestellt.
+	EN	Not set yet.
+	NL	Nog niet ingesteld.
+
+PLUGIN_CASSETTE_COUNT_CANCEL
+	DE	Abbrechen
+	EN	Cancel
+	NL	Annuleren
