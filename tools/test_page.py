@@ -82,6 +82,7 @@ try:
     check("... then its button is gone", t.js("document.querySelector('[data-std=blankAfterStop]').hidden"), True)
     vis = "[...document.querySelectorAll('[role=tabpanel]')].filter(x => !x.hidden).map(x => x.id).join()"
     check("the cassette first", t.js(vis), "cassette")
+    check("no switch for moving lights there", t.js("$('moving').offsetHeight"), 0)
     t.js("$('tab-lights').click()")
     check("tab: lights", t.js(vis), "lights")
     own = "[...document.querySelectorAll('[data-own]')].filter(x => !x.hidden).map(x => x.dataset.own).join()"
@@ -102,7 +103,8 @@ try:
         check(f"settings of {name}", (t.js("$('ownName').textContent"), t.js(own)), (name, want))
     t.js("$('add').click()")
     check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 11)
-    check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => LOOPS[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 11 + 5 + 2 + 2)     # the four of the combined effects: once one is selected
+    check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 11 + 5 + 2 + 2)     # the four of the combined effects: once one is selected
+    check("its box is well apart from the added ones", t.js("$('picker').getBoundingClientRect().top - $('effects').getBoundingClientRect().bottom > 60"), True)
     t.picture("lights-add.png")
     t.js("document.querySelector('[data-add=bar]').click()")
     time.sleep(0.8)
@@ -117,7 +119,7 @@ try:
     answers(6)
     check("six at most", t.js("!$('add') && $('picker').hidden"), True)
     check("settings of a layer effect", t.js(own), "combined,covers")
-    check("its colours have their rings", t.js("[...document.querySelectorAll('[data-opt=combined] canvas')].map(c => c.dataset.ring in LOOPS && c.dataset.ring).join()"),
+    check("its colours have their rings", t.js("[...document.querySelectorAll('[data-opt=combined] canvas')].map(c => c.dataset.ring in loops && c.dataset.ring).join()"),
           "layer-flow/album,layer-flow/rainbow,layer-flow/warm,layer-flow/evening")
     t.js("document.querySelector('[data-opt=combined] [data-value=rainbow]').click()")
     check("not from the cover: nothing about covers", t.js(own), "combined")
@@ -170,21 +172,33 @@ try:
     t.js("window.f0 = document.querySelector('.woofer canvas').toDataURL()")
     time.sleep(0.4)
     check("the rings move", t.js("f0 !== document.querySelector('.woofer canvas').toDataURL()"), True)
-    same = "(f0 = document.querySelector('.woofer canvas').toDataURL(), new Promise(ok => setTimeout(() => ok(f0 === document.querySelector('.woofer canvas').toDataURL()), 500)))"
+    same = "(f0 = document.querySelector('%s').toDataURL(), new Promise(ok => setTimeout(() => ok(f0 === document.querySelector('%s').toDataURL()), 500)))"
+    tile, front = same % ("#effects canvas", "#effects canvas"), same % (".woofer canvas", ".woofer canvas")
     t.js("$('moving').click()")
-    check("switched off: they stand still, lit", (t.js(same), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
+    check("switched off: the tiles stand still", (t.js(tile), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
+    check("... the front of the box goes on", t.js(front), False)
     t.picture("still.png")
     t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
     t.until("document.querySelector('#settings')?.hidden === false")
-    check("still after opening the page again", (t.js(same), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
+    t.until("Object.keys(loops).length > 0")
+    time.sleep(0.2)
+    check("still after opening the page again", (t.js(tile), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
+    lyrion("cassette", "state", "fx:2", "lit:0", player=player()["id"])
+    check("rings dark on the box: the front too, within 3 s", t.until("$('box').classList.contains('off') && $('plays').innerText.includes('Off')", True, 3), True)
+    check("... and stands still", t.js(front), True)
+    t.picture("dark.png")
+    lyrion("cassette", "state", "fx:4", "lit:1", player=player()["id"])
+    check("lit again, with the effect EJECT chose", t.until("!$('box').classList.contains('off') && document.querySelector('.woofer canvas').dataset.ring", "bar/album", 3), "bar/album")
+    answers(2)
     t.js("$('moving').click()")
-    check("and on again", t.js(same), False)
+    check("and on again", t.js(tile), False)
     t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
     t.until("document.querySelector('#settings')?.hidden === false")
     check("opens with the last tab", t.js(vis), "lights")
     t.js(tap % ("lightsBright", "20") + ";" + tap % ("lightsMove", "lively") + ";" + tap % ("lightsSpeed", "quick"))
     time.sleep(1)
     p = player()
+    check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 29), 29)
     check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
     t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")
     time.sleep(2)
@@ -201,10 +215,6 @@ try:
     check("entry in the player settings", t.until("document.getElementById('cassettePage')?.contentDocument?.getElementById('settings')?.hidden", False), False)
     check("the front of the box stays out of the settings", t.js("document.getElementById('cassettePage').contentDocument.getElementById('hero').offsetHeight"), 0)
     t.picture("in-settings.png")
-    inner = "document.getElementById('cassettePage').contentDocument.getElementById('%s')"
-    check("the switch there: with the lights", t.js((inner % "moving") + ".offsetHeight > 0"), True)
-    t.js((inner % "tab-cassette") + ".click()")
-    check("... not with the cassette, which has no rings", t.js((inner % "moving") + ".offsetHeight"), 0)
     check("no script errors", t.errors, [])
 finally:
     chrome.terminate()

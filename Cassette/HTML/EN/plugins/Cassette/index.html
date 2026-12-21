@@ -14,7 +14,6 @@
 .inside.dark { --card:#2b3330; --pick:#3b4642; --text:#eef1ee; --soft:#a9b5af; --line:#46524d; --accent:#7cc4a6; --warn:#f0a36b }
 .inside.light { --card:#fff; --pick:#e6f0ea; --text:#1f2523; --soft:#5a6661; --line:#cbd2cd; --accent:#2f7d60; --warn:#a64d12 }
 .inside #hero { display:none !important }
-.inside #moving:has(+ #cassette:not([hidden])) { display:none }      /* no rings there */
 .inside main { margin:0; padding-top:0; padding-bottom:16px }
 * { box-sizing:border-box; min-width:0 }
 [hidden] { display:none !important }
@@ -37,7 +36,6 @@ h1 { font-size:20px; font-weight:800; font-style:italic; letter-spacing:.02em; m
 #box.plain { grid-template-columns:36%; justify-content:center }
 #box.plain .woofer, #box.plain #plays { display:none }
 .woofer { border-radius:50%; background:radial-gradient(circle, #55595c 0 9%, #26282a 10% 58%, #0c0d0e 60%); box-shadow:0 0 0 5px #d6d9db, 0 0 0 6px #7a7e81, 0 3px 9px 4px #0004 }
-#box.off .woofer canvas { opacity:.25 }
 #deck { background:#121314; border-radius:5px; padding:8px 7px 9px; text-align:center; color:#f3f1ee; line-height:1.2; box-shadow:0 0 0 1px #62666a }
 #deck svg { display:block; width:100% }
 #plays { margin-top:7px }
@@ -55,7 +53,7 @@ h1 { font-size:20px; font-weight:800; font-style:italic; letter-spacing:.02em; m
 #tabs [aria-selected=true] { background:var(--text); color:#0e0d12; font-weight:600 }
 .inside.light #tabs [aria-selected=true] { color:#fff }
 section { margin-top:22px }
-#moving + div > section:first-child, #lights > section:first-child { margin-top:6px }
+#moving + section { margin-top:6px }
 h2 { font-size:20px; font-weight:600; margin:0 }
 h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 .group { margin-top:32px }
@@ -83,7 +81,11 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 /* the effects on the EJECT key */
 #effects { list-style:none; margin:0; padding:0 }
 #effects, #picker { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px }
-#picker { margin-top:10px }
+/* to choose from, not added yet: a box of its own, tiles without a ground, with a plus */
+#picker { margin-top:32px; padding:14px 12px 12px; border:2px dashed var(--line); border-radius:18px }
+#picker h3 { grid-column:1 / -1; color:var(--text) }
+#picker .new { background:none; box-shadow:inset 0 0 0 1px var(--line); color:var(--soft); font-size:15px }
+#picker .new::before { content:"+"; position:absolute; left:9px; top:3px; font-size:20px; color:var(--accent) }
 #effects li { position:relative; display:grid }
 .fx, .new { position:relative; display:block; padding:8px 3px 10px; background:var(--card); border-radius:16px; font-size:16px; line-height:1.2; text-align:center }
 .fx { touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
@@ -120,7 +122,6 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 
 	<div id="settings" hidden>
 	<div id="tabs" role="tablist"><button role="tab" id="tab-cassette" aria-controls="cassette" data-tab="cassette">[% "PLUGIN_CASSETTE_NAME" | string %]</button><button role="tab" id="tab-lights" aria-controls="lights" data-tab="lights">[% "PLUGIN_CASSETTE_LIGHTS" | string %]</button></div>
-	<button id="moving" role="switch" aria-checked="true">[% "PLUGIN_CASSETTE_MOVING" | string %]<span aria-hidden="true"></span></button>
 	<div id="cassette" role="tabpanel" aria-labelledby="tab-cassette">
 	<section>
 		<div class="head"><h2 id="h1">[% "PLUGIN_CASSETTE_ALBUMS" | string %]</h2><button class="std" data-std="albumStyle">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
@@ -157,11 +158,12 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 	</div>
 
 	<div id="lights" role="tabpanel" aria-labelledby="tab-lights" hidden>
+	<button id="moving" role="switch" aria-checked="true">[% "PLUGIN_CASSETTE_MOVING" | string %]<span aria-hidden="true"></span></button>
 	<section class="lights">
 		<div class="head"><h2 id="h10">[% "PLUGIN_CASSETTE_FX" | string %]</h2><button class="std" data-std="lightsRound">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
 		<ol id="effects" aria-labelledby="h10"></ol>
-		<div id="picker" hidden></div>
 		<p class="hint">[% "PLUGIN_CASSETTE_FX_HINT" | string %]</p>
+		<div id="picker" hidden><h3>[% "PLUGIN_CASSETTE_FX_CHOOSE" | string %]</h3></div>
 	</section>
 
 	<h2 class="group">[% "PLUGIN_CASSETTE_OWN" | string %] <span id="ownName"></span></h2>
@@ -246,7 +248,6 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 </main>
 <div id="note" role="alert" hidden><span id="noserver" hidden>[% "PLUGIN_CASSETTE_NOSERVER" | string %]</span><span id="notsaved" hidden>[% "PLUGIN_CASSETTE_NOTSAVED" | string %]</span></div>
 
-<script src="[% webroot %]plugins/Cassette/html/loops.js"></script>
 <script>
 "use strict";
 const STANDARD = { albumStyle: "cover", font: "marker", blankAfterStop: "10",
@@ -268,7 +269,7 @@ const OWN = {
 };
 const ROUND_MAX = 6;
 const TEXT = { album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
-	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]" };
+	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
 let sends = 0;               // taps so far: an answer asked for before one is old
@@ -320,9 +321,10 @@ function show() {
 	$("away").hidden = !!p.connected;
 	$("players").replaceChildren(...players.map(x => new Option(x.name, x.id, false, x.id === current)));
 	const hasLights = p.applet >= 2;     // older ones do not know the lights
-	$("tabs").hidden = $("moving").hidden = !hasLights;
+	$("tabs").hidden = !hasLights;
 	openTab(hasLights ? tab : "cassette");
-	$("box").className = (hasLights ? "" : "plain ") + (p.connected ? "" : "off");
+	const dark = !p.connected || String(p.lit) === "0";        // switched off, or its rings are
+	$("box").className = (hasLights ? "" : "plain ") + (dark ? "off" : "");
 	const style = document.querySelector(`[data-name=albumStyle] [data-value="${CSS.escape(p.albumStyle)}"] svg`);
 	if (style) $("tape").replaceChildren(style.cloneNode(true));
 	if (hasLights) lights(p);
@@ -363,7 +365,22 @@ function make(tag, cls, text) {
 }
 
 // A moving ring: loops of 4 s, drawn beforehand from the box's own effect code
-// to an artificial beat (loops.js). A cover's colours are examples.
+// to an artificial beat. A cover's colours are examples. One file for each
+// combination of speed and movement, loaded when it is chosen.
+const FRAMES = 84, LOOPS = {};
+let loops = {};
+function useLoops(p) {
+	const key = p.lightsSpeed + "-" + p.lightsMove;
+	useLoops.want = key;
+	if (LOOPS[key]) { loops = LOOPS[key]; return; }
+	if (document.getElementById("loops-" + key)) return;      // on its way; until then the ones before go on
+	const s = make("script");
+	s.id = "loops-" + key;
+	s.src = "[% webroot %]plugins/Cassette/html/loops/" + key + ".js";
+	s.onload = () => { if (useLoops.want === key) { loops = LOOPS[key]; paint(true); } };
+	s.onerror = () => s.remove();                              // again with the next answer
+	document.head.append(s);
+}
 const loopOf = entry => entry.replace(/\/(near|light)$/, "");
 function ring(entry, canvas = make("canvas", "ring")) {
 	canvas.classList.add("ring");
@@ -373,7 +390,9 @@ function ring(entry, canvas = make("canvas", "ring")) {
 }
 
 // Moving or still: kept on this phone; at first as the phone itself is set
-let moving = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+// (that setting of the phone also stops the front of the box)
+const calmPhone = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let moving = !calmPhone;
 try { moving = (localStorage.getItem("cassetteMoving") || String(moving)) === "true"; } catch (e) { /* storage blocked */ }
 $("moving").setAttribute("aria-checked", moving);
 $("moving").addEventListener("click", () => {
@@ -384,18 +403,20 @@ $("moving").addEventListener("click", () => {
 });
 function paint(all) {
 	if (document.hidden) return;
-	const k = !moving ? 24 : Math.floor(performance.now() / 4000 * FRAMES) % FRAMES;
+	const now = Math.floor(performance.now() / 4000 * FRAMES) % FRAMES;
 	for (const c of document.querySelectorAll("canvas[data-ring]")) {
-		const show = c.dataset.ring + k;
+		// the front of the box follows the box, the others the switch
+		const live = !!c.closest(".woofer"), dark = live && $("box").classList.contains("off");
+		const k = (live ? calmPhone : !moving) ? 24 : now, show = dark ? "dark" : c.dataset.ring + k;
 		if (c.dataset.shown === show && !all || !c.offsetParent) continue;     // offsetParent: not in a hidden tab
 		const size = c.width = Math.min(480, Math.round(c.clientWidth * devicePixelRatio)) || 200;      // also empties it
-		const g = c.getContext("2d"), leds = (LOOPS[c.dataset.ring] || "").substr(k * 75, 75), m = size / 200;
+		const g = c.getContext("2d"), leds = (loops[c.dataset.ring] || "").substr(k * 75, 75), m = size / 200;
 		c.height = size;
 		c.dataset.shown = show;
 		for (let j = 0; j < 25; j++) {
 			const a = (j + 1) * Math.PI / 12.5, x = (100 + 82 * Math.sin(a)) * m, y = (100 - 82 * Math.cos(a)) * m;
-			g.fillStyle = "#" + leds.substr(j * 3, 3);
-			g.globalAlpha = .28; g.beginPath(); g.arc(x, y, 17 * m, 0, 7); g.fill();
+			g.fillStyle = dark || !leds ? "#303336" : "#" + leds.substr(j * 3, 3);
+			if (!dark) { g.globalAlpha = .28; g.beginPath(); g.arc(x, y, 17 * m, 0, 7); g.fill(); }
 			g.globalAlpha = 1; g.beginPath(); g.arc(x, y, 8 * m, 0, 7); g.fill();
 		}
 	}
@@ -413,9 +434,14 @@ function lights(p) {
 		check(s.querySelector("[data-opt]"), mine[place]);
 		for (const b of s.querySelectorAll(".rings .pick")) ring(mine[0] + "/" + b.dataset.value, b.firstChild);
 	}
-	for (const c of document.querySelectorAll(".woofer canvas")) ring(round[at], c);
+	useLoops(p);
+	const dark = $("box").classList.contains("off");
+	for (const c of document.querySelectorAll(".woofer canvas")) {
+		ring(round[at], c);
+		c.style.opacity = Math.min(1, .62 + p.lightsBright / 50);      // a hint of the brightness
+	}
 	$("plays").children[0].textContent = EFFECTS[mine[0]][0];
-	$("plays").children[1].textContent = TEXT[mine[1]] || "";
+	$("plays").children[1].textContent = dark ? TEXT.dark : TEXT[mine[1]] || "";
 	$("earlier").disabled = at === 0;
 	$("later").disabled = at === round.length - 1;
 	$("out").disabled = round.length === 1;
@@ -632,7 +658,7 @@ document.addEventListener("keydown", e => {
 });
 $("players").addEventListener("change", e => { current = e.target.value; show(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
-setInterval(() => { if (!document.hidden) load(); }, 5000);
+setInterval(() => { if (!document.hidden) load(); }, 2000);
 load();
 </script>
 </body>

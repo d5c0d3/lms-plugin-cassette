@@ -65,6 +65,10 @@ done
 check "bad light values refused" "$(field lightsBright) $(field lightsRound)" "15 flow/one,bar/warm"
 q "[\"$P\",[\"cassette\",\"state\",\"fx:2\"]]" > /dev/null
 check "running effect shown to the page" "$(field fx)" 2
+q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:0\"]]" > /dev/null
+q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:7\"]]" > /dev/null
+check "rings dark, shown to the page" "$(field fx) $(field lit)" "2 0"
+q "[\"$P\",[\"cassette\",\"state\",\"fx:2\",\"lit:1\"]]" > /dev/null
 q "[\"\",[\"cassette\",\"show\",\"player:$P\",\"entry:7\"]]" > /dev/null
 check "bad entry not ordered" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -c '"show"')" 0
 q "[\"\",[\"cassette\",\"show\",\"player:$P\",\"entry:2\"]]" > /dev/null
