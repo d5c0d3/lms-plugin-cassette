@@ -44,9 +44,9 @@ PLUGIN_CASSETTE_STYLE_COVER
 	NL	Kleuren van de hoes
 
 PLUGIN_CASSETTE_STYLE_THUMB
-	DE	Kleines Coverbild
-	EN	Small cover picture
-	NL	Kleine hoesafbeelding
+	DE	Ganzes Cover
+	EN	Full cover
+	NL	Hele hoes
 
 PLUGIN_CASSETTE_STYLE_NOWINDOW
 	DE	Cover zwischen den Spulen
