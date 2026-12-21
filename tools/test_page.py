@@ -123,7 +123,7 @@ try:
     check("six at most", t.js("!$('add') && $('picker').hidden"), True)
     check("settings of a layer effect", t.js(own), "combined,fromCover,covers")
     check("its colours have their rings", t.js("[...document.querySelectorAll('[data-opt=combined] canvas')].map(c => c.dataset.ring in loops && c.dataset.ring).join()"),
-          "layer-flow/album,layer-flow/lyrion,layer-flow/rainbow,layer-flow/warm,layer-flow/evening")
+          "layer-flow/album,layer-flow/album,layer-flow/rainbow,layer-flow/warm,layer-flow/evening")
     t.js("document.querySelector('[data-opt=combined] [data-value=lyrion]').click()")
     time.sleep(0.6)
     check("Lyrion green instead of the cover", (player()["lightsRound"], t.js(own)), (STD + ",bar/warm,layer-flow/lyrion/near", "combined"))
@@ -208,12 +208,86 @@ try:
     time.sleep(1)
     p = player()
     check("the rings are asked for by version, not from an older one in the browser", t.js("[...document.querySelectorAll('[id^=loops-]')].every(s => /[.]js[?]v=[0-9]+[.][0-9]+[.]./.test(s.src))"), True)
-    check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 35), 35)
+    check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 29), 29)
     check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
     t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")
     time.sleep(2)
     p = player()
     check("lights back to standard", [str(p[k]) for k in ("lightsRound", "lightsBright", "lightsMove", "lightsSpeed")], [STD, "10", "normal", "normal"])
+
+    # the cover's colours
+    me = player()["id"]
+    lit = "(() => { paint(true); const c = document.querySelector('%s'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) for (let k = 0; k < 3; k++) s[k] += d[i + k]; return s.indexOf(Math.max(...s)) })()"
+    tile1 = "#effects li:first-child canvas"
+    for cover, want in (("0,60,255,0,60,255", 2), ("0,200,0,0,200,0", 1), ("255,0,0,255,0,0", 0)):
+        lyrion("cassette", "state", "fx:1", "lit:1", "cover:" + cover, player=me)
+        check("the rings take the cover's colours, " + cover, (t.until("coloursOf", cover, 4), t.js(lit % tile1), t.js(lit % ".woofer canvas")), (cover, want, want))
+    lyrion("cassette", "state", "fx:1", "lit:1", "cover:255,130,0,0,195,255", player=me)
+    t.until("coloursOf", "255,130,0,0,195,255", 4)
+    t.picture("cover-colours.png")
+    near = [((255, 130, 0), (255, 162, 64)), ((0, 173, 255), (64, 194, 255)), ((255, 130, 0), (0, 195, 255)), ((88, 158, 129), (88, 158, 129))]
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "BoomBox/tools/pico"))
+    from lights_pc import load as pico
+    check("the neighbouring colour as on the Pico", [t.js("neighbour(%s, %s)" % (list(a), list(b))) for a, b in near], [list(pico()["near_colour"](a, b)) for a, b in near])
+    lyrion("cassette", "state", "fx:1", "lit:1", player=me)
+    check("none known: the examples", t.until("coloursOf", "", 4), "")
+
+    # the counter
+    says = "drums.map(d => d.getAttribute('aria-valuetext')).join('') + ' ' + $('countSays').textContent.slice(0, 12)"
+    t.js("$('tab-counter').click()")
+    check("tab: counter", t.js(vis), "counter")
+    check("nothing heard from it yet", (t.js(says), t.js("$('countSet').disabled")), ("\u2013\u2013\u2013 The counter ", True))
+    for state, want in (("7", "007 This is wher"), ("12 moving", "012 Turning to t"), ("12 part", "012 Stopped betw"), ("12 lost", "012 The box was ")):
+        lyrion("cassette", "state", "fx:1", "lit:1", "count:" + state, player=me)
+        check("counter " + state, t.until(says, want, 4), want)
+    t.picture("counter-lost.png")
+    lyrion("cassette", "state", "fx:1", "lit:1", "count:12", player=me)
+    t.until(says, "012 This is wher", 4)
+    where = "JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(drums[%d].getBoundingClientRect()))"
+    number = "drums.map(d => d.getAttribute('aria-valuenow')).join('')"
+
+    def slide(i, digits):                 # a finger pulls drum i; up: higher digits
+        x, y = json.loads(t.js(where % i))
+        finger("Start", x, y)
+        for k in range(1, 9):
+            finger("Move", x, y - digits * 50.6 * k / 8)
+        finger("End")
+
+    before = lyrion("cassette", "settings", player=me).get("setcount")      # test_chain.sh ordered one
+    check("nothing to set before a digit is turned", t.js("$('countSet').disabled && $('countNot').hidden"), True)
+    slide(2, 3)
+    check("finger pulls up 3 digits", (t.js(number), t.js(says)), ("015", "015 Not set yet."))
+    slide(1, -2)
+    check("pulls down 2: over the 0", t.js(number), "095")
+    check("the page did not scroll with it", t.js("scrollY"), 0)
+    time.sleep(2.5)
+    check("stays while the page asks for the state", t.js(number), "095")
+    t.picture("counter.png")
+    t.js("$('countNot').click()")
+    check("cancel: the box's number again", t.js(says), "012 This is wher")
+    x, y = json.loads(t.js(where % 2))
+    for dy in (100, 100, 100, 100, -100):
+        t.send("Input.dispatchMouseEvent", type="mouseWheel", x=x, y=y, deltaX=0, deltaY=dy)
+    check("mouse wheel: 4 on, 1 back", t.until(number, "015", 2), "015")
+    t.js("drums[0].focus()")
+    for key in ("3", "ArrowUp", "ArrowRight", "7"):
+        t.send("Input.dispatchKeyEvent", type="keyDown", key=key, text=key if len(key) == 1 else "")
+        t.send("Input.dispatchKeyEvent", type="keyUp", key=key)
+    check("keys: typed, or up and down", (t.js(number), t.js("document.activeElement.id")), ("327", "countSet"))
+    check("nothing sent so far", lyrion("cassette", "settings", player=me).get("setcount"), before)
+    t.js("$('countNot').click(); turn(drums[2], 3); $('countSet').click()")
+    check("set: shown at once", t.js(says)[:3], "015")
+    time.sleep(0.6)
+    check("... and ordered", lyrion("cassette", "settings", player=me).get("setcount", " ").split()[1:], ["15"])
+    t.js("document.querySelector('[data-name=counterRadio] [data-value=minutes]').click()")
+    time.sleep(0.6)
+    check("minutes on a station", player()["counterRadio"], "minutes")
+    check("nothing wider than the phone: counter", t.js("document.documentElement.scrollWidth"), 412)
+    t.js("$('tab-counter').focus(); $('tab-counter').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))")
+    check("arrow keys go round the three tabs", t.js(vis), "cassette")
+    lyrion("cassette", "set", "player:" + me, "name:counterRadio", "value:zero")
+    lyrion("cassette", "state", "fx:1", "lit:1", player=me)
+
     lyrion("cassette", "set", "player:" + player()["id"], "name:font", "value:kalam")
     check("a change made elsewhere shows within 6 s", t.until(on % "font", "kalam", 7), "kalam")
     t.js("window.fetch = () => Promise.reject(new Error('gone'))")

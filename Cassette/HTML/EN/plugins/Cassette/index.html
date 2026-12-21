@@ -44,7 +44,7 @@ h1 { font-size:20px; font-weight:800; font-style:italic; letter-spacing:.02em; m
 .inside #hero:has(#box[hidden]), .inside #top, .inside #players { display:none }
 #empty { margin:30px 0 0; color:var(--soft) }
 
-#tabs { display:grid; grid-template-columns:1fr 1fr; padding:4px; margin-top:18px; background:var(--card); border-radius:28px }
+#tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:4px; margin-top:18px; background:var(--card); border-radius:28px }
 #moving { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin:8px 4px 0 auto; font-size:15px; color:var(--soft) }
 #moving span { width:46px; height:26px; padding:3px; background:var(--card); border-radius:13px; box-shadow:inset 0 0 0 1.5px var(--line) }
 #moving span::before { content:""; display:block; width:20px; height:20px; border-radius:50%; background:var(--soft) }
@@ -105,6 +105,22 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 #tools button { font-size:16px; color:var(--text) }
 #tools button:disabled { opacity:.35; cursor:default }
 #tools #out { color:var(--warn) }
+/* the tape counter */
+#dial { display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px; margin-top:8px }
+#drums { display:flex; gap:5px; padding:8px 9px; background:#0a0a0b; border:1px solid #62666a; border-radius:12px }
+/* a drum: the digit, and a bit of the ones before and after it */
+#drums span { position:relative; width:50px; height:96px; overflow:hidden; background:#2c2d32; border-radius:6px; cursor:ns-resize; touch-action:none; user-select:none; -webkit-user-select:none }
+#drums span::after { content:""; position:absolute; inset:0; background:linear-gradient(#08080af2, #08080a80 26%, #08080a00 36% 64%, #08080a80 74%, #08080af2) }
+#drums span:focus-visible { outline:3px solid var(--accent); outline-offset:1px }
+#drums i { position:absolute; left:0; right:0; top:-28px; font-style:normal; font-size:38px; font-weight:600; line-height:50.6px; text-align:center; white-space:pre-line; font-variant-numeric:tabular-nums; color:#f3f1ee }
+#drums.unsure i { color:var(--warn) }
+#drums.dialled { border-color:var(--accent); box-shadow:0 0 0 1.5px var(--accent) }
+#drums.none span { cursor:default; opacity:.5 }
+#dial button { padding:0 22px; border-radius:12px }
+#countSet { font-weight:600; color:#0e0d12; background:var(--accent) }
+.inside.light #countSet { color:#fff }
+#countSet:disabled { opacity:.4; cursor:default }
+#countNot { margin-left:-8px; color:var(--soft) }
 #note { position:fixed; left:16px; right:16px; bottom:16px; max-width:528px; margin:auto; padding:14px 16px; background:var(--card); color:var(--warn); border:1px solid var(--warn); border-radius:10px }
 </style>
 </head>
@@ -125,7 +141,7 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 	<p id="empty" hidden>[% "PLUGIN_CASSETTE_NONE" | string %]</p>
 
 	<div id="settings" hidden>
-	<div id="tabs" role="tablist"><button role="tab" id="tab-cassette" aria-controls="cassette" data-tab="cassette">[% "PLUGIN_CASSETTE_NAME" | string %]</button><button role="tab" id="tab-lights" aria-controls="lights" data-tab="lights">[% "PLUGIN_CASSETTE_LIGHTS" | string %]</button></div>
+	<div id="tabs" role="tablist"><button role="tab" id="tab-cassette" aria-controls="cassette" data-tab="cassette">[% "PLUGIN_CASSETTE_NAME" | string %]</button><button role="tab" id="tab-lights" aria-controls="lights" data-tab="lights">[% "PLUGIN_CASSETTE_LIGHTS" | string %]</button><button role="tab" id="tab-counter" aria-controls="counter" data-tab="counter">[% "PLUGIN_CASSETTE_COUNTER" | string %]</button></div>
 	<div id="cassette" role="tabpanel" aria-labelledby="tab-cassette">
 	<section>
 		<div class="head"><h2 id="h1">[% "PLUGIN_CASSETTE_ALBUMS" | string %]</h2><button class="std" data-std="albumStyle">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
@@ -255,6 +271,26 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		</div>
 	</section>
 	</div>
+
+	<div id="counter" role="tabpanel" aria-labelledby="tab-counter" hidden>
+	<section>
+		<div class="head"><h2>[% "PLUGIN_CASSETTE_COUNT_NOW" | string %]</h2></div>
+		<div id="dial"><div id="drums"><span role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="9" aria-label="[% "PLUGIN_CASSETTE_COUNT_SEE" | string %], 1/3"><i></i></span><span role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="9" aria-label="[% "PLUGIN_CASSETTE_COUNT_SEE" | string %], 2/3"><i></i></span><span role="spinbutton" tabindex="0" aria-valuemin="0" aria-valuemax="9" aria-label="[% "PLUGIN_CASSETTE_COUNT_SEE" | string %], 3/3"><i></i></span></div>
+		<div><button id="countSet" disabled>[% "PLUGIN_CASSETTE_COUNT_BUTTON" | string %]</button> <button id="countNot" hidden>[% "PLUGIN_CASSETTE_COUNT_CANCEL" | string %]</button></div></div>
+		<p class="hint" id="countSays" role="status"></p>
+		<p class="hint">[% "PLUGIN_CASSETTE_COUNT_SET_HINT" | string %]</p>
+	</section>
+
+	<section>
+		<div class="head"><h2 id="h40">[% "PLUGIN_CASSETTE_COUNT_RADIO" | string %]</h2></div>
+		<div class="choices two" role="radiogroup" aria-labelledby="h40" data-name="counterRadio">
+			<button class="pick" role="radio" data-value="zero">[% "PLUGIN_CASSETTE_COUNT_ZERO" | string %]</button>
+			<button class="pick" role="radio" data-value="minutes">[% "PLUGIN_CASSETTE_COUNT_MIN" | string %]</button>
+		</div>
+		<p class="hint">[% "PLUGIN_CASSETTE_COUNT_RADIO_HINT" | string %]</p>
+	</section>
+	</div>
+	</div>
 </main>
 <div id="note" role="alert" hidden><span id="noserver" hidden>[% "PLUGIN_CASSETTE_NOSERVER" | string %]</span><span id="notsaved" hidden>[% "PLUGIN_CASSETTE_NOTSAVED" | string %]</span></div>
 
@@ -295,6 +331,7 @@ const ABOUT = {
 };
 const TEXT = { lyrion: "[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]", album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
 	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
+const COUNTS = { "": "[% "PLUGIN_CASSETTE_COUNT_OK" | string %]", moving: "[% "PLUGIN_CASSETTE_COUNT_MOVING" | string %]", part: "[% "PLUGIN_CASSETTE_COUNT_PART" | string %]", lost: "[% "PLUGIN_CASSETTE_COUNT_LOST" | string %]", none: "[% "PLUGIN_CASSETTE_COUNT_NONE" | string %]", dial: "[% "PLUGIN_CASSETTE_COUNT_DIAL" | string %]" };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
 let sends = 0;               // taps so far: an answer asked for before one is old
@@ -347,7 +384,9 @@ function show() {
 	$("players").replaceChildren(...players.map(x => new Option(x.name, x.id, false, x.id === current)));
 	const hasLights = p.applet >= 2;     // older ones do not know the lights
 	$("tabs").hidden = !hasLights;
-	openTab(hasLights ? tab : "cassette");
+	$("tab-counter").hidden = p.applet < 3;                    // nor the counter
+	openTab(hasLights && !$("tab-" + tab).hidden ? tab : "cassette");
+	if (p.applet >= 3) counter(p);
 	const dark = !p.connected || String(p.lit) === "0";        // switched off, or its rings are
 	$("box").className = (hasLights ? "" : "plain ") + (dark ? "off" : "");
 	const style = document.querySelector(`[data-name=albumStyle] [data-value="${CSS.escape(p.albumStyle)}"] svg`);
@@ -359,9 +398,87 @@ function show() {
 	for (const b of document.querySelectorAll("[data-std]")) b.hidden = String(p[b.dataset.std]) === STANDARD[b.dataset.std];
 }
 
-// Two tabs; the last one used opens again on this phone
+// The tape counter: "12", "12 part", "12 moving", "12 lost", or nothing yet.
+// dial: the digits while the user turns them; they count only with "Set"
+let dial = null, dialOf;
+const drums = [...$("drums").children];
+function counter(p) {
+	const [n, how = ""] = p.connected && p.count !== undefined ? String(p.count).split(" ") : ["", "none"];
+	if (how === "none" || dialOf !== p.id) dial = null;
+	dialOf = p.id;
+	const digits = dial || (n === "" ? null : [...n.padStart(3, "0")].map(Number));
+	drums.forEach((d, i) => {
+		const v = digits ? digits[i] : "\u2013", text = digits ? [(v + 9) % 10, v, (v + 1) % 10].join("\n") : "\n" + v;
+		if (d.firstChild.textContent !== text) d.firstChild.textContent = text;
+		d.setAttribute("aria-valuenow", digits ? v : 0);
+		d.setAttribute("aria-valuetext", v);
+		d.setAttribute("aria-disabled", !digits);
+	});
+	$("drums").className = how === "none" ? "none" : dial ? "dialled" : how === "lost" ? "unsure" : "";
+	$("countSays").textContent = COUNTS[dial ? "dial" : how];
+	$("countSet").disabled = !dial && how !== "lost";        // lost: the number may be right after all
+	$("countNot").hidden = !dial;
+}
+function turn(drum, by) {
+	const p = player(), i = drums.indexOf(drum);
+	if (!p || $("drums").className === "none") return false;
+	dial = dial || drums.map(d => +d.getAttribute("aria-valuenow"));
+	dial[i] = (dial[i] + by % 10 + 10) % 10;
+	counter(p);
+	return true;
+}
+// A finger or the mouse pulls the drum: up to the next digit, down to the one before
+const DIGIT = 50.6;
+for (const d of drums) {
+	let y = null, wheel = 0;
+	const slide = px => { d.firstChild.style.transform = px ? `translateY(${px}px)` : ""; };
+	d.addEventListener("pointerdown", e => {
+		if (e.button || !e.isPrimary || $("drums").className === "none") return;
+		y = e.clientY;
+		d.setPointerCapture(e.pointerId);
+	});
+	d.addEventListener("pointermove", e => {
+		if (y === null) return;
+		const steps = Math.round((y - e.clientY) / DIGIT);
+		if (steps && turn(d, steps)) y -= steps * DIGIT;
+		slide(e.clientY - y);
+	});
+	for (const end of ["pointerup", "pointercancel"]) d.addEventListener(end, () => { y = null; slide(0); });
+	d.addEventListener("wheel", e => {
+		if (e.ctrlKey || $("drums").className === "none") return;
+		e.preventDefault();
+		wheel += e.deltaMode ? e.deltaY * 40 : e.deltaY;     // a touchpad sends many small ones
+		if (Math.abs(wheel) < 40) return;
+		turn(d, Math.sign(wheel));
+		wheel = 0;
+	}, { passive: false });
+	d.addEventListener("keydown", e => {
+		const i = drums.indexOf(d), by = { ArrowUp: 1, ArrowDown: -1 }[e.key], side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+		if (by) turn(d, by);
+		else if (side) drums[i + side]?.focus();
+		else if (/^\d$/.test(e.key)) { if (turn(d, e.key - d.getAttribute("aria-valuenow"))) (drums[i + 1] || $("countSet")).focus(); }
+		else if (e.key === "Enter") $("countSet").click();
+		else if (e.key === "Escape") $("countNot").click();
+		else return;
+		e.preventDefault();
+	});
+}
+$("countNot").addEventListener("click", () => { dial = null; show(); });
+$("countSet").addEventListener("click", () => {
+	const p = player();
+	if (!p) return;
+	const n = drums.reduce((sum, d) => sum * 10 + +d.getAttribute("aria-valuenow"), 0);
+	dial = null;
+	p.count = String(n);      // shown at once; load() brings the true state
+	sends++;
+	waiting.set(p.id + " count", ["cassette", "count", "player:" + p.id, "value:" + n]);
+	show(); note();
+	if (!sending) send();
+});
+
+// The tabs; the last one used opens again on this phone
 let tab = "cassette";
-try { tab = localStorage.getItem("cassetteTab") === "lights" ? "lights" : "cassette"; } catch (e) { /* storage blocked */ }
+try { tab = { lights: "lights", counter: "counter" }[localStorage.getItem("cassetteTab")] || "cassette"; } catch (e) { /* storage blocked */ }
 function openTab(name) {
 	for (const b of $("tabs").children) {
 		b.setAttribute("aria-selected", b.dataset.tab === name);
@@ -390,7 +507,9 @@ function make(tag, cls, text) {
 }
 
 // A moving ring: loops of 4 s, drawn beforehand from the box's own effect code
-// to an artificial beat. A cover's colours are examples. One file for each
+// to an artificial beat. In the cover's effects each light has shares instead of
+// red, green and blue: of the main, second and neighbouring colour, or for the
+// combined effects of main, white and neighbour (light()). One file for each
 // combination of speed and movement, loaded when it is chosen.
 const FRAMES = 84, LOOPS = {};
 let loops = {};
@@ -406,12 +525,51 @@ function useLoops(p) {
 	s.onerror = () => s.remove();                              // again with the next answer
 	document.head.append(s);
 }
-const loopOf = entry => entry.replace(/\/(near|light)$/, "");
+const loopOf = entry => entry.replace(/\/(near|light)$/, "").replace("/lyrion", "/album");
 function ring(entry, canvas = make("canvas", "ring")) {
 	canvas.classList.add("ring");
 	canvas.dataset.ring = loopOf(entry);
+	canvas.dataset.from = !canvas.dataset.ring.includes("album") ? "" : entry.includes("/lyrion") ? "lyrion" : entry.endsWith("/light") ? "light" : "cover";
 	canvas.setAttribute("aria-hidden", true);
 	return canvas;
+}
+
+// The playing cover's colours as the player worked them out for its rings; before
+// that, or from an older applet: examples
+const GREEN = [88, 158, 129], EXAMPLE = [[255, 95, 20], [0, 130, 150]];
+let colours = {}, coloursOf;
+function useCover(cover) {
+	if (coloursOf === (cover || "")) return;
+	coloursOf = cover || "";
+	const c = coloursOf.split(",").map(Number), [main, second] = c.length === 6 ? [c.slice(0, 3), c.slice(3)] : EXAMPLE;
+	colours = { cover: [main, second, neighbour(main, second)], light: [main, second, second], lyrion: [GREEN, GREEN, GREEN] };
+	paint(true);
+}
+// near_colour() of the player's lights.py: when the second colour is only a lighter
+// main one, the hue 50 degrees below it
+function neighbour(main, second) {
+	const hue = c => {
+		const hi = Math.max(...c), lo = Math.min(...c), k = c.indexOf(hi);
+		return hi - lo < .6 * hi ? null : ((c[(k + 1) % 3] - c[(k + 2) % 3]) / (hi - lo) + 2 * k + 6) % 6;
+	};
+	let h = hue(main);
+	const h2 = hue(second);
+	if (h === null || h2 !== null && Math.abs((h2 - h + 9) % 6 - 3) > .5) return second;
+	h = (h - 5 / 6 + 6) % 6;
+	const i = Math.floor(h), f = h - i;
+	const lin = [[1, f, 0], [1 - f, 1, 0], [0, 1, f], [0, 1 - f, 1], [f, 0, 1], [1, 0, 1 - f]][i].map(x => x ** 2.2);
+	const k = Math.min(1, .2126 / (.2126 * lin[0] + .7152 * lin[1] + .0722 * lin[2]));
+	return lin.map(x => Math.floor(255 * (x * k) ** (1 / 2.2) + .5));
+}
+// A light of a cover's effect. The digits are brightened for a screen (0.7): back,
+// mixed, and brightened again
+const SHARE = [...Array(16)].map((_, d) => (d / 15) ** (1 / .7));
+function light(digits, [main, second, near], combined) {
+	const [a, b, n] = [...digits].map(d => SHARE[parseInt(d, 16)]);
+	return "rgb(" + main.map((m, i) => {
+		const v = combined ? Math.max(a * m + b * 255, n * near[i]) : a * m + b * second[i] + n * near[i];
+		return Math.round(255 * Math.min(1, v / 255) ** .7);
+	}) + ")";
 }
 
 // Moving or still: kept on this phone; at first as the phone itself is set
@@ -432,7 +590,7 @@ function paint(all) {
 	for (const c of document.querySelectorAll("canvas[data-ring]")) {
 		// the front of the box follows the box, the others the switch
 		const live = !!c.closest(".woofer"), dark = live && $("box").classList.contains("off");
-		const k = (live ? calmPhone : !moving) ? 24 : now, show = dark ? "dark" : c.dataset.ring + k;
+		const k = (live ? calmPhone : !moving) ? 24 : now, from = colours[c.dataset.from], show = dark ? "dark" : c.dataset.ring + k + from;
 		if (c.dataset.shown === show && !all || !c.offsetParent) continue;     // offsetParent: not in a hidden tab
 		const size = c.width = Math.min(480, Math.round(c.clientWidth * devicePixelRatio)) || 200;      // also empties it
 		const g = c.getContext("2d"), leds = (loops[c.dataset.ring] || "").substr(k * 75, 75), m = size / 200;
@@ -440,7 +598,8 @@ function paint(all) {
 		c.dataset.shown = show;
 		for (let j = 0; j < 25; j++) {
 			const a = (j + 1) * Math.PI / 12.5, x = (100 + 82 * Math.sin(a)) * m, y = (100 - 82 * Math.cos(a)) * m;
-			g.fillStyle = dark || !leds ? "#303336" : "#" + leds.substr(j * 3, 3);
+			const led = leds.substr(j * 3, 3);
+			g.fillStyle = dark || !leds ? "#303336" : from ? light(led, from, /^(beat|layer)-/.test(c.dataset.ring)) : "#" + led;
 			if (!dark) { g.globalAlpha = .28; g.beginPath(); g.arc(x, y, 17 * m, 0, 7); g.fill(); }
 			g.globalAlpha = 1; g.beginPath(); g.arc(x, y, 8 * m, 0, 7); g.fill();
 		}
@@ -462,6 +621,7 @@ function lights(p) {
 		for (const b of s.querySelectorAll(".rings .pick")) ring(mine[0] + "/" + b.dataset.value, b.firstChild);
 	}
 	useLoops(p);
+	useCover(p.cover);
 	const dark = $("box").classList.contains("off");
 	for (const c of document.querySelectorAll(".woofer canvas")) {
 		ring(round[at], c);
@@ -683,7 +843,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
 	const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
 	if (step && e.target.matches("#tabs button")) {
-		const other = [...$("tabs").children].find(b => b !== e.target);
+		const tabs = [...$("tabs").children].filter(b => !b.hidden), other = tabs[(tabs.indexOf(e.target) + step + tabs.length) % tabs.length];
 		other.focus(); other.click();
 		return;
 	}

@@ -57,6 +57,7 @@ my %VALUES = (
 	lightsSpeed    => [qw(normal calm quick)],
 	lightsBright   => [ 10, 3 .. 9, 11 .. 25 ],    # %
 	lightsMove     => [qw(normal calm lively)],
+	counterRadio   => [qw(zero minutes)],
 );
 
 # The EJECT key steps through lightsRound: up to 6 entries, each an effect with
@@ -75,8 +76,17 @@ my %OPTIONS  = (
 );
 use constant ROUND_MAX => 6;
 
-# Per player id, not stored: the running entry and the last order to show one
-my ( %fx, %lit, %show );
+# What the player says of itself, for the page: the running entry, the rings lit or
+# dark, the cover's two colours, the tape counter ("12", "12 part|moving|lost")
+my %STATE = (
+	fx    => qr/\A[0-6]\z/,
+	lit   => qr/\A[01]\z/,
+	cover => qr/\A(?:(?:1?\d?\d|2[0-4]\d|25[0-5])(?:,(?!\z)|\z)){6}\z/,
+	count => qr/\A\d{1,3}(?: (?:part|moving|lost))?\z/,
+);
+
+# Per player id, not stored: these, and the last orders to show an entry and to set the counter
+my ( %state, %show, %setcount );
 
 # Also guards "playerpref plugin.cassette:...", which the applet's menu uses
 $prefs->setValidate( sub { _allowed( $_[0], $_[1] ) }, keys %VALUES );
@@ -94,6 +104,7 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch( [ 'cassette', 'players' ],  [ 0, 1, 1, \&playersQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'set' ],      [ 0, 0, 1, \&setCommand ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'show' ],     [ 0, 0, 1, \&showCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'count' ],    [ 0, 0, 1, \&countCommand ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'state' ],    [ 1, 0, 1, \&stateCommand ] );
 
 	if (main::WEBUI) {
@@ -174,9 +185,9 @@ sub settingsQuery {
 	}
 
 	my $id = $request->client->id;
-	$request->addResult( 'fx',   $fx{$id} )   if defined $fx{$id};
-	$request->addResult( 'lit',  $lit{$id} )  if defined $lit{$id};
-	$request->addResult( 'show', $show{$id} ) if $show{$id};
+	$request->addResult( $_, $state{$id}->{$_} ) for sort keys %{ $state{$id} || {} };
+	$request->addResult( 'show',     $show{$id} )     if $show{$id};
+	$request->addResult( 'setcount', $setcount{$id} ) if $setcount{$id};
 
 	if ( defined( my $timeout = $request->getParam('subscribe') ) ) {
 		$request->registerAutoExecute( $timeout, \&_settingsFilter );
@@ -185,11 +196,11 @@ sub settingsQuery {
 	$request->setStatusDone();
 }
 
-# Is this notification a change of one of our settings of the same player, or an order to show an entry?
+# Is this notification a change of one of our settings of the same player, or an order (show, count)?
 sub _settingsFilter {
 	my ( $self, $request ) = @_;
 
-	if ( $request->isCommand( [ ['cassette'], ['show'] ] ) ) {
+	if ( $request->isCommand( [ ['cassette'], [ 'show', 'count' ] ] ) ) {
 		return ( $request->getParam('player') || '' ) eq ( $self->clientid || '-' ) ? 1 : 0;
 	}
 
@@ -228,8 +239,7 @@ sub playersQuery {
 		$request->addResultLoop( 'players_loop', $cnt, 'connected', $client && $client->connected ? 1 : 0 );
 
 		$request->addResultLoop( 'players_loop', $cnt, 'applet',    $cprefs->get('applet') );
-		$request->addResultLoop( 'players_loop', $cnt, 'fx',        $fx{$id} ) if defined $fx{$id};
-		$request->addResultLoop( 'players_loop', $cnt, 'lit',       $lit{$id} ) if defined $lit{$id};
+		$request->addResultLoop( 'players_loop', $cnt, $_, $state{$id}->{$_} ) for sort keys %{ $state{$id} || {} };
 
 		for my $setting ( sort keys %VALUES ) {
 			my $value = $cprefs->get($setting);
@@ -293,6 +303,30 @@ sub showCommand {
 	$request->setStatusDone();
 }
 
+# The user read this number off the counter
+sub countCommand {
+	my $request = shift;
+
+	if ( $request->isNotCommand( [ ['cassette'], ['count'] ] ) ) {
+		$request->setStatusBadDispatch();
+		return;
+	}
+
+	my $id     = $request->getParam('player');
+	my $value  = $request->getParam('value') // '';
+	my $client = $id && Slim::Player::Client::getClient($id);
+
+	if ( !hasApplet($id) || !$client || !$client->connected || $value !~ /\A\d{1,3}\z/ ) {
+		$log->warn('cassette count: player away or unknown, or bad number');
+		$request->setStatusBadParams();
+		return;
+	}
+
+	$setcount{$id} = sprintf( '%.0f %d', Time::HiRes::time() * 1000, $value );
+
+	$request->setStatusDone();
+}
+
 sub stateCommand {
 	my $request = shift;
 
@@ -301,16 +335,26 @@ sub stateCommand {
 		return;
 	}
 
-	my $entry = $request->getParam('fx') // '';
-	my $lit   = $request->getParam('lit');
+	my %new;
 
-	if ( $entry !~ /\A[0-6]\z/ || defined $lit && $lit !~ /\A[01]\z/ ) {
+	for my $name ( keys %STATE ) {
+		my $value = $request->getParam($name) // next;
+
+		if ( $value !~ $STATE{$name} ) {
+			$request->setStatusBadParams();
+			return;
+		}
+
+		$new{$name} = $value;
+	}
+
+	if ( !defined $new{fx} ) {
 		$request->setStatusBadParams();
 		return;
 	}
 
-	$fx{ $request->client->id }  = $entry;
-	$lit{ $request->client->id } = $lit if defined $lit;
+	# all of it at once: what is missing is not known any more
+	$state{ $request->client->id } = \%new;
 
 	$request->setStatusDone();
 }

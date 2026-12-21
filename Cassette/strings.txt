@@ -307,3 +307,83 @@ PLUGIN_CASSETTE_PAL_ALBUM_HINT
 	DE	In einer Playlist bringt jedes Stück die Farben seines eigenen Covers. Graue und schwarz-weiße Cover ergeben Lyrion-Grün.
 	EN	In a playlist every song brings the colours of its own cover. Grey and black-and-white covers give Lyrion green.
 	NL	In een playlist brengt elk nummer de kleuren van zijn eigen hoes. Grijze en zwart-witte hoezen geven Lyrion-groen.
+
+PLUGIN_CASSETTE_COUNTER
+	DE	Zähler
+	EN	Counter
+	NL	Teller
+
+PLUGIN_CASSETTE_COUNT_NOW
+	DE	Zählwerk am Gerät
+	EN	The counter on the box
+	NL	De teller op het apparaat
+
+PLUGIN_CASSETTE_COUNT_OK
+	DE	Hier steht es jetzt, wenn die Zahl am Gerät stimmt.
+	EN	This is where it stands, if the number on the box is right.
+	NL	Hier staat hij nu, als het getal op het apparaat klopt.
+
+PLUGIN_CASSETTE_COUNT_MOVING
+	DE	Dreht sich auf diese Zahl.
+	EN	Turning to this number.
+	NL	Draait naar dit getal.
+
+PLUGIN_CASSETTE_COUNT_PART
+	DE	Steht zwischen dieser und der nächsten Zahl.
+	EN	Stopped between this number and the next.
+	NL	Staat tussen dit getal en het volgende.
+
+PLUGIN_CASSETTE_COUNT_LOST
+	DE	Das Gerät wurde beim Drehen ausgeschaltet, die Zahl ist unsicher. Bitte am Gerät nachsehen und hier einstellen.
+	EN	The box was switched off while it was turning, so this number is not certain. Please look at the box and set it here.
+	NL	Het apparaat ging uit tijdens het draaien, dit getal is niet zeker. Kijk op het apparaat en stel het hier in.
+
+PLUGIN_CASSETTE_COUNT_NONE
+	DE	Das Zählwerk hat sich noch nicht gemeldet.
+	EN	The counter has not answered yet.
+	NL	De teller heeft nog niet geantwoord.
+
+PLUGIN_CASSETTE_COUNT_SEE
+	DE	Zahl am Gerät
+	EN	Number on the box
+	NL	Getal op het apparaat
+
+PLUGIN_CASSETTE_COUNT_BUTTON
+	DE	Einstellen
+	EN	Set
+	NL	Instellen
+
+PLUGIN_CASSETTE_COUNT_SET_HINT
+	DE	Am Gerät steht eine andere Zahl? Die Ziffern hier auf diese Zahl schieben (oder mit dem Mausrad drehen) und auf „Einstellen“ tippen. Solange Musik läuft, dreht sich das Zählwerk danach von selbst auf die richtige.
+	EN	Does the box show another number? Slide the digits here to that number (or use the mouse wheel) and tap “Set”. While music plays, the counter then turns to the right one by itself.
+	NL	Staat er op het apparaat een ander getal? Schuif de cijfers hier naar dat getal (of gebruik het muiswiel) en tik op ‘Instellen’. Terwijl er muziek speelt, draait de teller daarna vanzelf naar het juiste.
+
+PLUGIN_CASSETTE_COUNT_RADIO
+	DE	Bei Radiosendern
+	EN	On a radio station
+	NL	Bij een radiozender
+
+PLUGIN_CASSETTE_COUNT_ZERO
+	DE	Bleibt auf 000
+	EN	Stays at 000
+	NL	Blijft op 000
+
+PLUGIN_CASSETTE_COUNT_MIN
+	DE	Zählt die Minuten
+	EN	Counts the minutes
+	NL	Telt de minuten
+
+PLUGIN_CASSETTE_COUNT_RADIO_HINT
+	DE	Die Minuten laufen nach einer Pause weiter. Ein anderer Sender beginnt bei 000. Bei Musik zeigt das Zählwerk den Platz des Stücks in der Warteschlange.
+	EN	The minutes go on after a pause. Another station starts at 000. With music, the counter shows the song's place in the queue.
+	NL	De minuten lopen door na een pauze. Een andere zender begint bij 000. Bij muziek toont de teller de plaats van het nummer in de wachtrij.
+
+PLUGIN_CASSETTE_COUNT_DIAL
+	DE	Noch nicht eingestellt.
+	EN	Not set yet.
+	NL	Nog niet ingesteld.
+
+PLUGIN_CASSETTE_COUNT_CANCEL
+	DE	Abbrechen
+	EN	Cancel
+	NL	Annuleren
