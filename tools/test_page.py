@@ -153,13 +153,14 @@ try:
     check("dragged to the front, still the running one", (player()["lightsRound"], t.js(here)),
           ("layer-flow/rainbow/near,sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm", 0))
     answers(1)
-    t.js("$('later').click()")
+    key = "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '%s', bubbles: true }))"
+    t.js(row % (0, "fx") + ".focus(); " + key % "ArrowRight")
     time.sleep(0.6)
-    check("button: later", (player()["lightsRound"][:35], t.js(here)), ("sparkle/album/near,layer-flow/rainb", 1))
+    check("arrow key: one place on", (player()["lightsRound"][:35], t.js(here)), ("sparkle/album/near,layer-flow/rainb", 1))
     answers(2)
-    t.js("$('earlier').click()")
+    t.js(key % "ArrowLeft")
     time.sleep(0.6)
-    check("button: earlier, first now", (player()["lightsRound"][:35], t.js("$('earlier').disabled")), ("layer-flow/rainbow/near,sparkle/alb", True))
+    check("and back, the focus went along", (player()["lightsRound"][:35], t.js(here)), ("layer-flow/rainbow/near,sparkle/alb", 0))
     answers(1)
     t.js(row % (1, "fx") + ".click()")
     time.sleep(0.6)
@@ -213,7 +214,10 @@ try:
     t.send("Page.navigate", url=BASE + "/plugins/Cassette/settings/player.html?playerid=" + player()["id"])
     t.until("document.readyState", "complete")
     check("entry in the player settings", t.until("document.getElementById('cassettePage')?.contentDocument?.getElementById('settings')?.hidden", False), False)
-    check("the front of the box stays out of the settings", t.js("document.getElementById('cassettePage').contentDocument.getElementById('hero').offsetHeight"), 0)
+    inner = "document.getElementById('cassettePage').contentDocument.querySelector('%s')"
+    check("the front of the box there too, without a second name", (t.js((inner % "#box") + ".offsetHeight > 80"), t.js((inner % "#top") + ".offsetHeight")), (True, 0))
+    check("... in line with the settings below", t.js((inner % "#hero") + ".getBoundingClientRect().left === " + (inner % "#tabs") + ".getBoundingClientRect().left"), True)
+    check("the frame is as high as its content", t.js("(f => f.offsetHeight >= f.contentDocument.documentElement.scrollHeight)(document.getElementById('cassettePage'))"), True)
     t.picture("in-settings.png")
     check("no script errors", t.errors, [])
 finally:

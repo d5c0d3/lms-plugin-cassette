@@ -9,15 +9,14 @@
 <style>
 @font-face { font-family:Jost; src:url([% webroot %]plugins/Cassette/html/Jost.ttf); font-weight:100 900; font-display:swap }
 :root { --bg:#0e0d12; --card:#1c1a22; --pick:#38343f; --text:#f3f1ee; --soft:#aaa6b2; --line:#4a4655; --accent:#ff8a3c; --warn:#ff9d8a }
-/* among the player settings: the colours of the skin around it, no front of the box */
+/* among the player settings: the colours of the skin around it; the player's name and choice are on that page */
 .inside { --bg:transparent }
 .inside.dark { --card:#2b3330; --pick:#3b4642; --text:#eef1ee; --soft:#a9b5af; --line:#46524d; --accent:#7cc4a6; --warn:#f0a36b }
 .inside.light { --card:#fff; --pick:#e6f0ea; --text:#1f2523; --soft:#5a6661; --line:#cbd2cd; --accent:#2f7d60; --warn:#a64d12 }
-.inside #hero { display:none !important }
 .inside main { margin:0; padding-top:0; padding-bottom:16px }
 * { box-sizing:border-box; min-width:0 }
 [hidden] { display:none !important }
-body { margin:0; background:var(--bg); color:var(--text); font:17px/1.4 Jost, system-ui, Roboto, sans-serif }
+body { display:flow-root; margin:0; background:var(--bg); color:var(--text); font:17px/1.4 Jost, system-ui, Roboto, sans-serif }
 .inside body { font-family:system-ui, Roboto, sans-serif; font-size:16px }
 main { display:flow-root; max-width:560px; margin:0 auto; padding:0 16px 48px }
 button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; min-height:48px }
@@ -41,6 +40,8 @@ h1 { font-size:20px; font-weight:800; font-style:italic; letter-spacing:.02em; m
 #plays { margin-top:7px }
 #plays b { display:block; font-size:16px; font-weight:600 }
 #plays small { font-size:14px; color:#aaa6b2 }
+.inside #hero { max-width:528px; margin:8px 16px 0; border:1px solid #62666a; border-radius:12px }
+.inside #hero:has(#box[hidden]), .inside #top, .inside #players { display:none }
 #empty { margin:30px 0 0; color:var(--soft) }
 
 #tabs { display:grid; grid-template-columns:1fr 1fr; padding:4px; margin-top:18px; background:var(--card); border-radius:28px }
@@ -97,7 +98,7 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 #effects .drag { z-index:1 }
 #effects .drag .fx { background:var(--pick); box-shadow:0 8px 20px #0009 }
 #add { width:100%; height:100%; min-height:110px; color:var(--soft); border:2px dashed var(--line); border-radius:16px }
-#tools { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 18px; margin-top:8px }
+#tools { margin-top:8px }
 #tools button { font-size:16px; color:var(--text) }
 #tools button:disabled { opacity:.35; cursor:default }
 #tools #out { color:var(--warn) }
@@ -213,7 +214,7 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		</div>
 	</section>
 
-	<div id="tools"><button id="earlier">&#9664;&#xFE0E; [% "PLUGIN_CASSETTE_FX_EARLIER" | string %]</button><button id="later">[% "PLUGIN_CASSETTE_FX_LATER" | string %] &#9654;&#xFE0E;</button><button id="out">[% "PLUGIN_CASSETTE_FX_REMOVE" | string %]</button></div>
+	<div id="tools"><button id="out">[% "PLUGIN_CASSETTE_FX_REMOVE" | string %]</button></div>
 
 	<h2 class="group">[% "PLUGIN_CASSETTE_ALL" | string %]</h2>
 	<section class="lights">
@@ -283,7 +284,7 @@ if (new URLSearchParams(location.search).get("in") === "settings" && window.fram
 	const frame = window.frameElement, root = document.documentElement;
 	const rgb = parent.getComputedStyle(frame.parentNode).color.match(/[\d.]+/g).map(Number);
 	root.classList.add("inside", rgb[0] + rgb[1] + rgb[2] > 382 ? "dark" : "light");
-	new ResizeObserver(() => { frame.style.height = document.querySelector("main").offsetHeight + "px"; }).observe(document.querySelector("main"));
+	new ResizeObserver(() => { frame.style.height = document.body.offsetHeight + "px"; }).observe(document.body);
 }
 
 async function ask(cmd) {
@@ -442,8 +443,6 @@ function lights(p) {
 	}
 	$("plays").children[0].textContent = EFFECTS[mine[0]][0];
 	$("plays").children[1].textContent = dark ? TEXT.dark : TEXT[mine[1]] || "";
-	$("earlier").disabled = at === 0;
-	$("later").disabled = at === round.length - 1;
 	$("out").disabled = round.length === 1;
 	if (round.length >= ROUND_MAX) picker(false);
 	const state = [p.id, p.lightsRound, p.connected, p.fx, at].join();
@@ -520,8 +519,6 @@ $("lights").addEventListener("click", e => {
 	const round = entries(p), at = selected(p);
 	if (b.id === "add") picker($("picker").hidden);
 	if (b.className === "fx" && Date.now() > quiet) run(p, +b.closest("li").dataset.i);
-	if (b.id === "earlier") move(p, at, at - 1);
-	if (b.id === "later") move(p, at, at + 1);
 	if (b.id === "out") {
 		round.splice(at, 1);
 		changeRound(p, round, Math.min(at, round.length - 1));
@@ -594,6 +591,17 @@ $("effects").addEventListener("pointerdown", e => {
 	document.addEventListener("pointermove", onMove);
 	document.addEventListener("pointerup", end);
 	document.addEventListener("pointercancel", end);
+});
+
+// The same with the arrow keys
+$("effects").addEventListener("keydown", e => {
+	const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key], p = player();
+	if (!step || !p || !e.target.matches(".fx")) return;
+	e.preventDefault();
+	const from = +e.target.closest("li").dataset.i, to = from + step;
+	if (to < 0 || to >= entries(p).length) return;
+	move(p, from, to);
+	$("effects").children[to].firstChild.focus();
 });
 
 async function load() {

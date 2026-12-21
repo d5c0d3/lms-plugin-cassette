@@ -223,16 +223,6 @@ PLUGIN_CASSETTE_ONE_OFF
 	EN	Every beat
 	NL	Elke tel
 
-PLUGIN_CASSETTE_FX_EARLIER
-	DE	Früher
-	EN	Earlier
-	NL	Eerder
-
-PLUGIN_CASSETTE_FX_LATER
-	DE	Später
-	EN	Later
-	NL	Later
-
 PLUGIN_CASSETTE_MOVING
 	DE	Bewegte Lichter
 	EN	Moving lights
