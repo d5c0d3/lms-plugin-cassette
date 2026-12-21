@@ -30,6 +30,7 @@ use base qw(Slim::Plugin::Base);
 use Slim::Control::Request;
 use Slim::Player::Client;
 use Slim::Utils::Log;
+use Slim::Utils::PluginManager;
 use Slim::Utils::Prefs;
 use Slim::Utils::Prefs::Client;
 
@@ -61,11 +62,11 @@ my %VALUES = (
 # The EJECT key steps through lightsRound: up to 6 entries, each an effect with
 # all its settings: "bar/meter,flow/one". The same list is in the applet
 # (Lights.lua), the Pico (lights.py) and the page.
-my $COMBINED = [ [qw(album rainbow warm evening)], [qw(near light)] ];
+my $COMBINED = [ [qw(album lyrion rainbow warm evening)], [qw(near light)] ];
 my %OPTIONS  = (
-	'bar'           => [ [qw(album meter rainbow warm evening)] ],
+	'bar'           => [ [qw(album lyrion meter rainbow warm evening)] ],
 	'flow'          => [ [qw(one every)] ],
-	'sparkle'       => [ [qw(album rainbow)], [qw(near light)] ],
+	'sparkle'       => [ [qw(album lyrion rainbow)], [qw(near light)] ],
 	'beat-flow'     => $COMBINED,
 	'beat-sparkle'  => $COMBINED,
 	'layer-flow'    => $COMBINED,
@@ -101,6 +102,18 @@ sub initPlugin {
 	}
 
 	$class->SUPER::initPlugin(@_);
+}
+
+# Material Skin: a button in its player settings (html/material.js)
+sub postinitPlugin {
+	my $class = shift;
+
+	if ( Slim::Utils::PluginManager->isEnabled('Plugins::MaterialSkin::Plugin') && Plugins::MaterialSkin::Plugin->can('registerPluginJS') ) {
+		eval {
+			Plugins::MaterialSkin::Plugin::registerPluginJS( 'plugins/Cassette/html/material.js?v=' . ( $class->_pluginDataFor('version') || 0 ) );
+			1;
+		} or $log->warn("No button in Material Skin: $@");
+	}
 }
 
 sub _allowed {

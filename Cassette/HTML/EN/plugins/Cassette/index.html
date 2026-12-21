@@ -81,16 +81,19 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 
 /* the effects on the EJECT key */
 #effects { list-style:none; margin:0; padding:0 }
-#effects, #picker { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px }
-/* to choose from, not added yet: a box of its own, tiles without a ground, with a plus */
-#picker { margin-top:32px; padding:14px 12px 12px; border:2px dashed var(--line); border-radius:18px }
-#picker h3 { grid-column:1 / -1; color:var(--text) }
-#picker .new { background:none; box-shadow:inset 0 0 0 1px var(--line); color:var(--soft); font-size:15px }
-#picker .new::before { content:"+"; position:absolute; left:9px; top:3px; font-size:20px; color:var(--accent) }
+#effects { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px }
+/* to choose from, not added yet: a box of its own, rows with what each one does */
+#picker { margin-top:32px; padding:14px 12px 4px; border:2px dashed var(--line); border-radius:18px }
+#picker h3 { color:var(--text); margin-bottom:6px }
+.new { display:flex; align-items:center; gap:12px; width:100%; padding:8px 0; text-align:left; line-height:1.25; border-top:1px solid var(--line) }
+.new canvas { flex:none; width:58px }
+.new span { flex:1 }
+.new small { display:block; margin-top:2px; font-size:14px; color:var(--soft) }
+.new::after { content:"+"; flex:none; width:26px; text-align:center; font-size:26px; line-height:1; color:var(--accent) }
 #effects li { position:relative; display:grid }
-.fx, .new { position:relative; display:block; padding:8px 3px 10px; background:var(--card); border-radius:16px; font-size:16px; line-height:1.2; text-align:center }
+.fx { position:relative; display:block; padding:8px 3px 10px; background:var(--card); border-radius:16px; font-size:16px; line-height:1.2; text-align:center }
 .fx { touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
-.fx canvas, .new canvas { width:78%; max-width:120px; margin:0 auto 4px; pointer-events:none }
+.fx canvas { width:78%; max-width:120px; margin:0 auto 4px; pointer-events:none }
 .fx small { display:block; font-size:14px; color:var(--soft) }
 .fx b { position:absolute; left:11px; top:7px; font-size:15px; font-weight:400; color:var(--soft) }
 .fx i { position:absolute; right:12px; top:12px; width:9px; height:9px; border-radius:50%; background:var(--accent); overflow:hidden; text-indent:20px; white-space:nowrap }
@@ -168,11 +171,13 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 	</section>
 
 	<h2 class="group">[% "PLUGIN_CASSETTE_OWN" | string %] <span id="ownName"></span></h2>
+	<p class="hint" id="about"></p>
 	<p class="hint" id="ownNone">[% "PLUGIN_CASSETTE_OWN_NONE" | string %]</p>
 	<section class="lights" data-own="bar">
 		<div class="head"><h3 id="h31">[% "PLUGIN_CASSETTE_PAL" | string %]</h3></div>
-		<div class="choices five rings" role="radiogroup" aria-labelledby="h31" data-opt="bar">
+		<div class="choices three rings" role="radiogroup" aria-labelledby="h31" data-opt="bar">
 			<button class="pick" role="radio" data-value="album"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="lyrion"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]</button>
 			<button class="pick" role="radio" data-value="meter"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_METER" | string %]</button>
 			<button class="pick" role="radio" data-value="rainbow"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
 			<button class="pick" role="radio" data-value="warm"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_WARM" | string %]</button>
@@ -182,8 +187,9 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 
 	<section class="lights" data-own="combined">
 		<div class="head"><h3 id="h32">[% "PLUGIN_CASSETTE_PAL" | string %]</h3></div>
-		<div class="choices four rings" role="radiogroup" aria-labelledby="h32" data-opt="combined">
+		<div class="choices five rings" role="radiogroup" aria-labelledby="h32" data-opt="combined">
 			<button class="pick" role="radio" data-value="album"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="lyrion"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]</button>
 			<button class="pick" role="radio" data-value="rainbow"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
 			<button class="pick" role="radio" data-value="warm"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_WARM" | string %]</button>
 			<button class="pick" role="radio" data-value="evening"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]</button>
@@ -192,8 +198,9 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 
 	<section class="lights" data-own="sparkle">
 		<div class="head"><h3 id="h33">[% "PLUGIN_CASSETTE_PAL" | string %]</h3></div>
-		<div class="choices two rings" role="radiogroup" aria-labelledby="h33" data-opt="sparkle">
+		<div class="choices three rings" role="radiogroup" aria-labelledby="h33" data-opt="sparkle">
 			<button class="pick" role="radio" data-value="album"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="lyrion"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]</button>
 			<button class="pick" role="radio" data-value="rainbow"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
 		</div>
 	</section>
@@ -205,6 +212,8 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 			<button class="pick" role="radio" data-value="every"><canvas></canvas>[% "PLUGIN_CASSETTE_ONE_OFF" | string %]</button>
 		</div>
 	</section>
+
+	<section class="lights" data-own="fromCover"><p class="hint">[% "PLUGIN_CASSETTE_PAL_ALBUM_HINT" | string %]</p></section>
 
 	<section class="lights" data-own="covers">
 		<div class="head"><h3 id="h35">[% "PLUGIN_CASSETTE_NEAR" | string %]</h3></div>
@@ -266,10 +275,25 @@ const OWN = {
 	combined: [1, e => COMBINED.includes(e[0])],
 	sparkle: [1, e => e[0] === "sparkle"],
 	flow: [1, e => e[0] === "flow"],
+	fromCover: [0, e => e[1] === "album" || e[0].startsWith("album-")],
 	covers: [2, e => e.length === 3 && e[1] === "album"]
 };
 const ROUND_MAX = 6;
-const TEXT = { album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
+// What each effect does
+const ABOUT = {
+	"bar": "[% "PLUGIN_CASSETTE_ABOUT_BAR" | string | replace('"', '&quot;') %]",
+	"flow": "[% "PLUGIN_CASSETTE_ABOUT_FLOW" | string | replace('"', '&quot;') %]",
+	"sparkle": "[% "PLUGIN_CASSETTE_ABOUT_SPARKLE" | string | replace('"', '&quot;') %]",
+	"pulse": "[% "PLUGIN_CASSETTE_ABOUT_PULSE" | string | replace('"', '&quot;') %]",
+	"flash": "[% "PLUGIN_CASSETTE_ABOUT_FLASH" | string | replace('"', '&quot;') %]",
+	"album-glow": "[% "PLUGIN_CASSETTE_ABOUT_ALBUM_GLOW" | string | replace('"', '&quot;') %]",
+	"album-rise": "[% "PLUGIN_CASSETTE_ABOUT_ALBUM_RISE" | string | replace('"', '&quot;') %]",
+	"beat-flow": "[% "PLUGIN_CASSETTE_ABOUT_BEAT_FLOW" | string | replace('"', '&quot;') %]",
+	"beat-sparkle": "[% "PLUGIN_CASSETTE_ABOUT_BEAT_SPARKLE" | string | replace('"', '&quot;') %]",
+	"layer-flow": "[% "PLUGIN_CASSETTE_ABOUT_LAYER_FLOW" | string | replace('"', '&quot;') %]",
+	"layer-sparkle": "[% "PLUGIN_CASSETTE_ABOUT_LAYER_SPARKLE" | string | replace('"', '&quot;') %]"
+};
+const TEXT = { lyrion: "[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]", album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
 	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
@@ -427,12 +451,14 @@ setInterval(paint, 4000 / FRAMES);
 function lights(p) {
 	const round = entries(p), at = selected(p), mine = round[at].split("/");
 	$("ownName").textContent = EFFECTS[mine[0]][0];
+	$("about").textContent = ABOUT[mine[0]];
 	$("ownNone").hidden = mine.length > 1;
 	for (const s of document.querySelectorAll("[data-own]")) {
 		const [place, when] = OWN[s.dataset.own];
 		s.hidden = !when(mine);
 		if (s.hidden) continue;
-		check(s.querySelector("[data-opt]"), mine[place]);
+		const choices = s.querySelector("[data-opt]");
+		if (choices) check(choices, mine[place]);
 		for (const b of s.querySelectorAll(".rings .pick")) ring(mine[0] + "/" + b.dataset.value, b.firstChild);
 	}
 	useLoops(p);
@@ -453,6 +479,7 @@ function lights(p) {
 		const [name, setting] = entry.split("/"), li = make("li"), b = make("button", "fx"), label = make("span", "", EFFECTS[name][0]);
 		li.dataset.i = i;
 		b.setAttribute("aria-pressed", i === at);
+		b.title = ABOUT[name];
 		if (setting) label.append(make("small", "", TEXT[setting]));
 		b.append(ring(entry), make("b", "", i + 1), label);
 		if (p.connected && +p.fx === i + 1) b.append(make("i", "", TEXT.now));
@@ -507,7 +534,9 @@ function picker(open) {
 }
 $("picker").append(...Object.keys(EFFECTS).map(name => {
 	const b = make("button", "new");
-	b.append(ring(name + EFFECTS[name][1]), EFFECTS[name][0]);
+	const words = make("span", "", EFFECTS[name][0]);
+	words.append(make("small", "", ABOUT[name]));
+	b.append(ring(name + EFFECTS[name][1]), words);
 	b.dataset.add = name;
 	return b;
 }));

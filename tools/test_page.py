@@ -95,7 +95,7 @@ try:
 
     check("the entries", t.js("[...document.querySelectorAll('#effects .fx span')].map(x => x.innerText.replace('\\n', ' ')).join()"),
           "Bar Cover,Sparkle Cover,Flow Beats 1 and 3,Bar Meter")
-    for i, name, want in ((0, "Bar", "bar"), (1, "Sparkle", "sparkle,covers"), (2, "Flow", "flow")):
+    for i, name, want in ((0, "Bar", "bar,fromCover"), (1, "Sparkle", "sparkle,fromCover,covers"), (2, "Flow", "flow")):
         t.js(row % (i, "fx") + ".click()")
         time.sleep(0.6)
         check(f"{name} stays while the player has not answered", t.js(here), i)
@@ -103,8 +103,11 @@ try:
         check(f"settings of {name}", (t.js("$('ownName').textContent"), t.js(own)), (name, want))
     t.js("$('add').click()")
     check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 11)
-    check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 11 + 5 + 2 + 2)     # the four of the combined effects: once one is selected
+    check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 11 + 6 + 3 + 2)     # the five of the combined effects: once one is selected
     check("its box is well apart from the added ones", t.js("$('picker').getBoundingClientRect().top - $('effects').getBoundingClientRect().bottom > 60"), True)
+    check("each says what it does", t.js("[...document.querySelectorAll('#picker small')].filter(s => s.innerText.length > 20).length"), 11)
+    check("so do the added ones, for a mouse", t.js("[...document.querySelectorAll('.fx')].every(b => b.title.length > 20)"), True)
+    check("and the selected one, above its settings", t.js("$('about').innerText"), "Colours run round the ring at the tempo of the music.")
     t.picture("lights-add.png")
     t.js("document.querySelector('[data-add=bar]').click()")
     time.sleep(0.8)
@@ -118,9 +121,14 @@ try:
     time.sleep(0.8)
     answers(6)
     check("six at most", t.js("!$('add') && $('picker').hidden"), True)
-    check("settings of a layer effect", t.js(own), "combined,covers")
+    check("settings of a layer effect", t.js(own), "combined,fromCover,covers")
     check("its colours have their rings", t.js("[...document.querySelectorAll('[data-opt=combined] canvas')].map(c => c.dataset.ring in loops && c.dataset.ring).join()"),
-          "layer-flow/album,layer-flow/rainbow,layer-flow/warm,layer-flow/evening")
+          "layer-flow/album,layer-flow/lyrion,layer-flow/rainbow,layer-flow/warm,layer-flow/evening")
+    t.js("document.querySelector('[data-opt=combined] [data-value=lyrion]').click()")
+    time.sleep(0.6)
+    check("Lyrion green instead of the cover", (player()["lightsRound"], t.js(own)), (STD + ",bar/warm,layer-flow/lyrion/near", "combined"))
+    check("the front panel shows it", t.js("[$('plays').innerText.split('\\n').pop(), document.querySelector('.woofer canvas').dataset.ring in loops].join()"), "Lyrion,true")
+    t.picture("lights-lyrion.png")
     t.js("document.querySelector('[data-opt=combined] [data-value=rainbow]').click()")
     check("not from the cover: nothing about covers", t.js(own), "combined")
     check("nothing wider than the phone: six entries", t.js("document.documentElement.scrollWidth"), 412)
@@ -199,7 +207,7 @@ try:
     t.js(tap % ("lightsBright", "20") + ";" + tap % ("lightsMove", "lively") + ";" + tap % ("lightsSpeed", "quick"))
     time.sleep(1)
     p = player()
-    check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 29), 29)
+    check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 35), 35)
     check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
     t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")
     time.sleep(2)
