@@ -2,7 +2,7 @@
 
 A plugin for [Lyrion Music Server](https://lyrion.org). The Cassette applet shows a cassette on the screen of a Jivelite player while music plays; this plugin adds a page to choose how it looks, made for a phone.
 
-- **Albums:** label in the cover's colours, with a small cover picture, or with the cover between the reels
+- **Albums:** label in the cover's colours, the whole cassette as the cover, or the cover between the reels
 - **Playlists and mixes:** one of three handwriting fonts
 - **Screen:** how long the cassette stays after a stop; then the screensaver chosen on the player under "When stopped" comes (a clock, for example), or black
 
