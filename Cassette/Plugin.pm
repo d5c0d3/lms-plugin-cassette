@@ -24,10 +24,14 @@ package Plugins::Cassette::Plugin;
 #       from the applet: where the "Full cover" label puts this cover, as
 #       spot "ZOOM X Y" (the 480 px cover zoomed, its top left at X, Y on the
 #       480x320 screen); no spot: show its middle.
-#   cassette setspot cover:COVERID [place:"ZOOM X Y"]
+#   cassette setspot cover:COVERID [place:"ZOOM X Y"|place:middle]
 #       from the BoomBox repo's tools/cover_spots.py (the cover-spots skill
-#       chooses them); without place: the spot is removed. Kept per cover id,
-#       for all players, as preferences plugin.cassettespots:COVERID.
+#       chooses them); middle: checked, its middle is best (spot gives
+#       nothing); without place: the entry is removed (not checked). Kept per
+#       cover id, for all players, as preferences plugin.cassettespots:COVERID.
+#   cassette spotcount
+#       from the page: covers (albums of the library with a cover, counted by
+#       cover id) and open (those without an entry: new or not checked yet).
 #
 # The lights (LED rings) need version 2 of the applet and its Pico.
 
@@ -119,6 +123,7 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch( [ 'cassette', 'state' ],    [ 1, 0, 1, \&stateCommand ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'spot' ],     [ 0, 1, 1, \&spotQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'setspot' ],  [ 0, 0, 1, \&setspotCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'spotcount' ], [ 0, 1, 0, \&spotcountQuery ] );
 
 	if (main::WEBUI) {
 		require Plugins::Cassette::Settings;
@@ -376,6 +381,7 @@ sub stateCommand {
 # covers) and its place, "ZOOM X Y" (zoom 1 to 2, the cover covering the shown rows)
 my $COVER = qr/\A-?[0-9a-zA-Z]{1,40}\z/;
 my $PLACE = qr/\A(?:1|1\.\d{1,3}|2) -?\d{1,3} -?\d{1,3}\z/;
+my $MIDDLE = 'middle';      # checked: the middle is best
 
 sub spotQuery {
 	my $request = shift;
@@ -409,7 +415,7 @@ sub setspotCommand {
 	my $cover = $request->getParam('cover') // '';
 	my $place = $request->getParam('place');
 
-	if ( $cover !~ $COVER || ( defined $place && $place !~ $PLACE ) ) {
+	if ( $cover !~ $COVER || ( defined $place && $place !~ $PLACE && $place ne $MIDDLE ) ) {
 		$log->warn('cassette setspot: bad cover id or place');
 		$request->setStatusBadParams();
 		return;
@@ -421,6 +427,27 @@ sub setspotCommand {
 	else {
 		$spots->remove($cover);
 	}
+
+	$request->setStatusDone();
+}
+
+# How many covers of the library have no entry yet
+sub spotcountQuery {
+	my $request = shift;
+
+	if ( $request->isNotQuery( [ ['cassette'], ['spotcount'] ] ) ) {
+		$request->setStatusBadDispatch();
+		return;
+	}
+
+	my $covers = eval {
+		Slim::Schema->dbh->selectcol_arrayref(q{SELECT DISTINCT artwork FROM albums WHERE artwork IS NOT NULL AND artwork <> ''});
+	} || [];
+	my $known = $spots->all;
+	my $open  = grep { !defined $known->{$_} } @$covers;
+
+	$request->addResult( 'covers', scalar @$covers );
+	$request->addResult( 'open',   $open );
 
 	$request->setStatusDone();
 }
