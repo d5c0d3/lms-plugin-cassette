@@ -156,6 +156,7 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 				<svg viewBox="0 0 120 80" aria-hidden="true"><rect width="120" height="80" fill="#f3e3c3"/><circle cx="60" cy="30" r="21" fill="#d9793d"/><path d="M0 80V52L38 36 66 52 88 42 120 56V80Z" fill="#255b63"/><use href="#reel" x="28" y="38"/><use href="#reel" x="92" y="38"/><rect y="56" width="120" height="24" fill="#0c0c0c" fill-opacity=".68"/><rect x="36" y="62" width="48" height="5" fill="#f1ece0"/></svg>
 				[% "PLUGIN_CASSETTE_STYLE_THUMB" | string %]</button>
 		</div>
+		<p class="hint" id="spotsSays" hidden></p>
 	</section>
 
 	<section>
@@ -332,6 +333,7 @@ const ABOUT = {
 const TEXT = { lyrion: "[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]", album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
 	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
 const COUNTS = { "": "[% "PLUGIN_CASSETTE_COUNT_OK" | string %]", moving: "[% "PLUGIN_CASSETTE_COUNT_MOVING" | string %]", part: "[% "PLUGIN_CASSETTE_COUNT_PART" | string %]", lost: "[% "PLUGIN_CASSETTE_COUNT_LOST" | string %]", none: "[% "PLUGIN_CASSETTE_COUNT_NONE" | string %]", dial: "[% "PLUGIN_CASSETTE_COUNT_DIAL" | string %]" };
+const SPOTS = { all: "[% "PLUGIN_CASSETTE_SPOTS_ALL" | string | replace('"', '&quot;') %]", open: "[% "PLUGIN_CASSETTE_SPOTS_OPEN" | string | replace('"', '&quot;') %]" };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
 let sends = 0;               // taps so far: an answer asked for before one is old
@@ -392,6 +394,7 @@ function show() {
 	const style = document.querySelector(`[data-name=albumStyle] [data-value="${CSS.escape(p.albumStyle)}"] svg`);
 	if (style) $("tape").replaceChildren(style.cloneNode(true));
 	if (hasLights) lights(p);
+	$("spotsSays").hidden = p.albumStyle !== "thumb" || !spots;
 	for (const group of document.querySelectorAll("[data-name]")) {
 		check(group, String(p[group.dataset.name]));
 	}
@@ -803,6 +806,21 @@ $("effects").addEventListener("keydown", e => {
 	$("effects").children[to].firstChild.focus();
 });
 
+// "Full cover": how many covers have no chosen spot yet (new or not checked). Asked once a minute
+let spots = null, spotsAt = 0;
+async function spotCount() {
+	if (Date.now() - spotsAt < 60000) return;
+	spotsAt = Date.now();
+	try {
+		const r = await ask(["cassette", "spotcount"]);
+		if (r.covers === undefined) return;                  // an older plugin
+		spots = r;
+		const open = +r.open;
+		$("spotsSays").textContent = (open ? SPOTS.open.replace("%1", open) : SPOTS.all).replace("%2", r.covers);
+		show();
+	} catch (e) { spotsAt = 0; }
+}
+
 async function load() {
 	const at = sends;
 	try {
@@ -814,6 +832,7 @@ async function load() {
 		else ordered = null;
 		if (!$("noserver").hidden) note();
 		show();
+		spotCount();
 	} catch (e) { note("noserver"); }
 }
 

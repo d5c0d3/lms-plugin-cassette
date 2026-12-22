@@ -48,6 +48,16 @@ PLUGIN_CASSETTE_STYLE_THUMB
 	EN	Full cover
 	NL	Hele hoes
 
+PLUGIN_CASSETTE_SPOTS_ALL
+	DE	Für alle %2 Cover ist der beste Ausschnitt gewählt.
+	EN	The best part to show is chosen for all %2 covers.
+	NL	Voor alle %2 hoezen is het beste deel gekozen.
+
+PLUGIN_CASSETTE_SPOTS_OPEN
+	DE	%1 von %2 Covern sind neu oder noch nicht angesehen: Sie zeigen ihre Mitte.
+	EN	%1 of %2 covers are new or not checked yet: they show their middle.
+	NL	%1 van %2 hoezen zijn nieuw of nog niet bekeken: ze tonen hun midden.
+
 PLUGIN_CASSETTE_STYLE_NOWINDOW
 	DE	Cover zwischen den Spulen
 	EN	Cover between the reels
