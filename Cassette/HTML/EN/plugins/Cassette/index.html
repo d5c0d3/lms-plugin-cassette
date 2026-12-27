@@ -114,7 +114,8 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 #tap span { display:block; font-size:22px; font-weight:600 }
 #tap small { display:block; margin-top:4px; font-size:15px; color:var(--soft) }
 .step { margin:18px 0 8px }
-#meter .pick { font-size:19px }
+#meter .pick, #strong .pick { font-size:19px }
+#strong .pick:disabled { opacity:.45; cursor:default }
 
 #beatFacts { margin:0; padding:2px 14px; background:var(--card); border-radius:14px }
 #beatFacts div { display:grid; grid-template-columns:7.5em 1fr; gap:12px; padding:10px 0; line-height:1.3 }
@@ -320,6 +321,12 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		<h3 class="step" id="h52">2. [% "PLUGIN_CASSETTE_BEAT_TAP" | string %]</h3>
 		<button id="tap" aria-describedby="h52"><span></span><small></small></button>
 		<p class="hint" id="tapSays" role="status"></p>
+		<h3 class="step" id="h53">3. [% "PLUGIN_CASSETTE_BEAT_STRONG" | string %]</h3>
+		<div class="choices two" id="strong" role="radiogroup" aria-labelledby="h53">
+			<button class="pick" role="radio" data-value="1">[% "PLUGIN_CASSETTE_BEAT_STRONG_1" | string %]<small>[% "PLUGIN_CASSETTE_BEAT_STRONG_KICK" | string %]</small></button>
+			<button class="pick" role="radio" data-value="2">[% "PLUGIN_CASSETTE_BEAT_STRONG_2" | string %]<small>[% "PLUGIN_CASSETTE_BEAT_STRONG_SNARE" | string %]</small></button>
+		</div>
+		<p class="hint" id="strongSays">[% "PLUGIN_CASSETTE_BEAT_STRONG_TAP" | string %]</p>
 		<button class="std" id="unfix">[% "PLUGIN_CASSETTE_BEAT_UNFIX" | string %]</button>
 		<p class="hint" id="beatSays" role="status"></p>
 		<p class="hint" id="beatHint">[% "PLUGIN_CASSETTE_BEAT_HINT" | string %]</p>
@@ -542,12 +549,12 @@ function chooseTab(name) {
 // The beats of the song that plays, stored before (Beats.pm), and the user's correction.
 // song: the last answer, of is the player it is about
 let song = null;
-// A correction: "half+2!" = tempo and bar, place, ! = tapped from a 1 on (the applet's Beats.lua)
+// A correction: "half+2!~" = tempo and bar, place, ! = tapped from a 1 on, ~ = strong lights on 2 and 4 (the applet's Beats.lua)
 const IN4 = { "3": "none", "3half": "half", "3double": "double" };       // the tempo of the ones with 3 beats a bar
 let bar = null;              // { url, three }: chosen on the page for this song, counts with the taps
 function fixOf(s) {
-	const fix = s.fix || "none", kind = fix.replace(/[+!].*/, "");
-	return { fix, three: kind in IN4, tempo: IN4[kind] || kind };
+	const fix = s.fix || "none", kind = fix.replace(/[+!~].*/, "");
+	return { fix, plain: fix.replace("~", ""), back: fix.endsWith("~"), three: kind in IN4, tempo: IN4[kind] || kind };
 }
 const inThree = s => bar && bar.url === s.url ? bar.three : fixOf(s).three;
 function beat(p) {
@@ -557,11 +564,17 @@ function beat(p) {
 	$("beatHint").hidden = !has;
 	$("tap").hidden = $("tapSays").hidden = !has || !+s.playing;
 	if (!taps.length) tapText();
-	const { fix, tempo: speed } = fixOf(has ? s : {});
+	const { fix, plain, back, three, tempo: speed } = fixOf(has ? s : {});
 	$("unfix").hidden = fix === "none";
 	check($("meter"), has && inThree(s) ? "3" : "4");
 	$("meter").hidden = $("h51").hidden = !has;
 	$("h52").hidden = !has || !+s.playing;
+	// 2 and 4 instead of 1 and 3: an older applet does not know it, a 3/4 has no 4, and the 1 must be known
+	const four = has && p.applet >= 5 && !inThree(s), known = four && !three && (!!+s.bar || plain.endsWith("!"));
+	$("h53").hidden = $("strong").hidden = !four;
+	$("strongSays").hidden = !four || known;
+	check($("strong"), !known ? "" : back ? "2" : "1");
+	for (const b of $("strong").children) b.disabled = !known;
 	$("beatSays").textContent = !s ? "" : !s.url ? BEAT.idle : !has ? BEAT.none : "";
 	$("beatSays").hidden = has;
 	$("beatMore").hidden = !(s && s.url);
@@ -570,7 +583,7 @@ function beat(p) {
 	const facts = {
 		by: !p.connected ? BEAT.off : !+s.playing ? BEAT.paused : !has ? BEAT.own : BEAT[p.beats] || BEAT.unknown,
 		tempo: has && bpm ? BEAT.bpm.replace("%1", bpm) + (bpm === +s.bpm ? "" : " " + BEAT.was.replace("%1", s.bpm)) : "",
-		ones: !has ? "" : fix.endsWith("!") || +s.bar && fix !== "none" ? BEAT.fixed : +s.bar ? BEAT.known : BEAT.guess,
+		ones: !has ? "" : plain.endsWith("!") || +s.bar && plain !== "none" ? BEAT.fixed : +s.bar ? BEAT.known : BEAT.guess,
 		src: has ? BEAT[s.src] : "",
 		stored: has ? BEAT.count.replace("%1", s.beats).replace("%2", new Date(s.stored * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })) : ""
 	};
@@ -604,6 +617,12 @@ $("meter").addEventListener("click", e => {
 	if (!b || !song || !p) return;
 	bar = { url: song.url, three: b.dataset.value === "3" };
 	beat(p);
+});
+$("strong").addEventListener("click", e => {
+	const b = e.target.closest(".pick");
+	if (!b || b.disabled || !song) return;
+	const { fix, plain } = fixOf(song), want = plain + (b.dataset.value === "2" ? "~" : "");
+	if (want !== fix) setFix(want);
 });
 $("unfix").addEventListener("click", () => { bar = null; $("tapSays").textContent = ""; setFix("none"); });
 
@@ -684,6 +703,7 @@ function judge(all) {
 	const bpm = all.length > 2 ? Math.round(60000 * (all.length - 1) / (all[all.length - 1] - all[0])) : 0;
 	const r = all.length < TAPS ? { why: "uneven" } : !stored || !song || stored.url !== song.url || clock.length < 3 ? { why: "noclock" } : fitTaps(all, !!+song.bar, inThree(song));
 	$("tapSays").textContent = TAP[r.why || "set"].replace("%1", bpm);
+	if (r.fix && fixOf(song).back && !inThree(song)) r.fix += "~";       // 2 and 4 chosen before: stays
 	if (r.fix && r.fix !== (song.fix || "none")) setFix(r.fix);
 }
 $("tap").addEventListener("pointerdown", e => { if (e.isPrimary && !e.button) tapped(e.timeStamp); });
@@ -1061,7 +1081,7 @@ document.addEventListener("click", e => {
 	if (t) chooseTab(t.dataset.tab);
 	const pick = e.target.closest(".pick"), std = e.target.closest(".std");
 	if (pick && pick.parentNode.dataset.name) set(pick.parentNode.dataset.name, pick.dataset.value);
-	if (std) set(std.dataset.std, STANDARD[std.dataset.std]);
+	if (std && std.dataset.std) set(std.dataset.std, STANDARD[std.dataset.std]);
 });
 // arrow keys within a group, as for radio buttons
 document.addEventListener("keydown", e => {

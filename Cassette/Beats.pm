@@ -12,10 +12,10 @@ package Plugins::Cassette::Beats;
 #       the song's entry is removed. Keeps the user's fix.
 #   cassette beats track_id:N | url:URL
 #       from the applet: src, beats, bar (madmom), fix; nothing when the song has none.
-#   cassette setfix track_id:N | url:URL fix:none|half|double|2of3|3|3half|3double[+N][!]
+#   cassette setfix track_id:N | url:URL fix:none|half|double|2of3|3|3half|3double[+N][!][~]
 #       from the page: the user's correction where the scan slipped: half / double the beats, 3 beats a bar (3...), or
 #       2 beats where the scan counted 3; +N: at the N-th other place (none+1: 1 and 3 one beat on); !: tapped from a 1 on, so
-#       1 and 3 are known for librosa beats too. The applet's
+#       1 and 3 are known for librosa beats too; ~: the strong lights on 2 and 4 (not with 3...). The applet's
 #       Beats.lua knows what they mean. The applets hear of it ("beatfix" in cassette settings) and ask for the beats again.
 #   cassette song player:ID
 #       from the page: the song that plays: url, title, artist, playing (0: paused, stopped), time (s), and when it has
@@ -63,7 +63,7 @@ my @MIGRATIONS = (
 my $SRC   = qr/\A(?:madmom|librosa)\z/;
 my $BEATS = qr/\A\d{1,9}(?: \d{1,6})*\z/;
 my $BAR   = qr/\A[1-9]*\z/;
-my $FIX   = qr/\A(?:none|half|double|2of3|3|3half|3double)(?:\+[1-5])?!?\z/;
+my $FIX   = qr/\A(?:none|half|double|2of3|3|3half|3double)(?:\+[1-5])?!?~?\z/;
 
 my $dbh;
 
