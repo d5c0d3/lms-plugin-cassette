@@ -458,6 +458,11 @@ PLUGIN_CASSETTE_BEAT_MADMOM
 	EN	madmom scan: beats and bars
 	NL	madmom-scan: tellen en maten
 
+PLUGIN_CASSETTE_BEAT_HEARD
+	DE	Beim Spielen gehört: nur Schläge, gröber
+	EN	Heard while playing: beats only, rougher
+	NL	Gehoord tijdens het spelen: alleen tellen, grover
+
 PLUGIN_CASSETTE_BEAT_LIBROSA
 	DE	librosa-Scan: nur Schläge, gröber
 	EN	librosa scan: beats only, rougher

@@ -34,7 +34,7 @@ package Plugins::Cassette::Plugin;
 #       from the page: covers (albums of the library with a cover, counted by
 #       cover id) and open (those without an entry: new or not checked yet).
 #
-#   cassette beats | setbeats | setfix | song | beatcount
+#   cassette beats | setbeats | setlevels | levels | setfix | song | beatcount
 #       song beats for the lights (tempo memory): see Beats.pm.
 #
 # The lights (LED rings) need version 2 of the applet and its Pico.
@@ -134,6 +134,8 @@ sub initPlugin {
 	require Plugins::Cassette::Beats;
 	Slim::Control::Request::addDispatch( [ 'cassette', 'beats' ],     [ 0, 1, 1, \&Plugins::Cassette::Beats::beatsQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'setbeats' ],  [ 0, 0, 1, \&Plugins::Cassette::Beats::setbeatsCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'setlevels' ], [ 0, 0, 1, \&Plugins::Cassette::Beats::setlevelsCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'levels' ],    [ 0, 1, 1, \&Plugins::Cassette::Beats::levelsQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'setfix' ],    [ 0, 0, 1, \&Plugins::Cassette::Beats::setfixCommand ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'song' ],      [ 0, 1, 1, \&Plugins::Cassette::Beats::songQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'beatcount' ], [ 0, 1, 0, \&Plugins::Cassette::Beats::beatcountQuery ] );
