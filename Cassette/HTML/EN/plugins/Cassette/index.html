@@ -109,10 +109,13 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 #song { margin:0 0 12px }
 #song b { display:block; font-size:18px; font-weight:600 }
 #song span { color:var(--soft) }
-#fixes { grid-template-columns:repeat(6, 1fr) }
-#fixes .pick { grid-column:span 2; justify-content:flex-start; padding:9px 6px }
-#fixes .pick:nth-child(n+4) { grid-column:span 3 }
-#fixes small { margin-top:3px }
+#tap { display:block; width:100%; min-height:120px; padding:14px; border:2px solid var(--accent); border-radius:18px; background:var(--card); touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+#tap:active { background:var(--pick) }
+#tap span { display:block; font-size:22px; font-weight:600 }
+#tap small { display:block; margin-top:4px; font-size:15px; color:var(--soft) }
+.step { margin:18px 0 8px }
+#meter .pick { font-size:19px }
+
 #beatFacts { margin:0; padding:2px 14px; background:var(--card); border-radius:14px }
 #beatFacts div { display:grid; grid-template-columns:7.5em 1fr; gap:12px; padding:10px 0; line-height:1.3 }
 #beatFacts div + div { border-top:1px solid var(--line) }
@@ -309,13 +312,15 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 	<section>
 		<div class="head"><h2 id="h50">[% "PLUGIN_CASSETTE_BEAT_SONG" | string %]</h2></div>
 		<p id="song"><b></b><span></span></p>
-		<div class="choices" id="fixes" role="radiogroup" aria-labelledby="h50">
-			<button class="pick" role="radio" data-value="none">[% "PLUGIN_CASSETTE_FIX_NONE" | string %]<small>[% "PLUGIN_CASSETTE_FIX_NONE_WHEN" | string %]</small></button>
-			<button class="pick" role="radio" data-value="half">[% "PLUGIN_CASSETTE_FIX_HALF" | string %]<small>[% "PLUGIN_CASSETTE_FIX_HALF_WHEN" | string %]</small></button>
-			<button class="pick" role="radio" data-value="double">[% "PLUGIN_CASSETTE_FIX_DOUBLE" | string %]<small>[% "PLUGIN_CASSETTE_FIX_DOUBLE_WHEN" | string %]</small></button>
-			<button class="pick" role="radio" data-value="3">[% "PLUGIN_CASSETTE_FIX_3" | string %]<small>[% "PLUGIN_CASSETTE_FIX_3_WHEN" | string %]</small></button>
-			<button class="pick" role="radio" data-value="shift">[% "PLUGIN_CASSETTE_FIX_SHIFT" | string %]<small>[% "PLUGIN_CASSETTE_FIX_SHIFT_WHEN" | string %]</small></button>
+		<h3 class="step" id="h51">1. [% "PLUGIN_CASSETTE_BEAT_BAR" | string %]</h3>
+		<div class="choices two" id="meter" role="radiogroup" aria-labelledby="h51">
+			<button class="pick" role="radio" data-value="4">4/4<small>[% "PLUGIN_CASSETTE_BEAT_BAR_4" | string %]</small></button>
+			<button class="pick" role="radio" data-value="3">3/4<small>[% "PLUGIN_CASSETTE_BEAT_BAR_3" | string %]</small></button>
 		</div>
+		<h3 class="step" id="h52">2. [% "PLUGIN_CASSETTE_BEAT_TAP" | string %]</h3>
+		<button id="tap" aria-describedby="h52"><span></span><small></small></button>
+		<p class="hint" id="tapSays" role="status"></p>
+		<button class="std" id="unfix">[% "PLUGIN_CASSETTE_BEAT_UNFIX" | string %]</button>
 		<p class="hint" id="beatSays" role="status"></p>
 		<p class="hint" id="beatHint">[% "PLUGIN_CASSETTE_BEAT_HINT" | string %]</p>
 	</section>
@@ -368,6 +373,7 @@ const TEXT = { lyrion: "[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]", album: "[%
 	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
 const COUNTS = { "": "[% "PLUGIN_CASSETTE_COUNT_OK" | string %]", moving: "[% "PLUGIN_CASSETTE_COUNT_MOVING" | string %]", part: "[% "PLUGIN_CASSETTE_COUNT_PART" | string %]", lost: "[% "PLUGIN_CASSETTE_COUNT_LOST" | string %]", none: "[% "PLUGIN_CASSETTE_COUNT_NONE" | string %]", dial: "[% "PLUGIN_CASSETTE_COUNT_DIAL" | string %]" };
 const SPOTS = { all: "[% "PLUGIN_CASSETTE_SPOTS_ALL" | string | replace('"', '&quot;') %]", open: "[% "PLUGIN_CASSETTE_SPOTS_OPEN" | string | replace('"', '&quot;') %]" };
+const TAP = { go: "[% "PLUGIN_CASSETTE_TAP" | string | replace('"', '&quot;') %]", hint: "[% "PLUGIN_CASSETTE_TAP_HINT" | string | replace('"', '&quot;') %]", on: "[% "PLUGIN_CASSETTE_TAP_ON" | string | replace('"', '&quot;') %]", uneven: "[% "PLUGIN_CASSETTE_TAP_UNEVEN" | string | replace('"', '&quot;') %]", nofit: "[% "PLUGIN_CASSETTE_TAP_NOFIT" | string | replace('"', '&quot;') %]", set: "[% "PLUGIN_CASSETTE_TAP_SET" | string | replace('"', '&quot;') %]", noclock: "[% "PLUGIN_CASSETTE_TAP_NOCLOCK" | string | replace('"', '&quot;') %]" };
 const BEAT = {none: "[% "PLUGIN_CASSETTE_BEAT_NONE" | string | replace('"', '&quot;') %]", idle: "[% "PLUGIN_CASSETTE_BEAT_IDLE" | string | replace('"', '&quot;') %]", madmom: "[% "PLUGIN_CASSETTE_BEAT_MADMOM" | string | replace('"', '&quot;') %]", librosa: "[% "PLUGIN_CASSETTE_BEAT_LIBROSA" | string | replace('"', '&quot;') %]", bpm: "[% "PLUGIN_CASSETTE_BEAT_BPM" | string | replace('"', '&quot;') %]", was: "[% "PLUGIN_CASSETTE_BEAT_WAS" | string | replace('"', '&quot;') %]", count: "[% "PLUGIN_CASSETTE_BEAT_COUNT" | string | replace('"', '&quot;') %]", known: "[% "PLUGIN_CASSETTE_BEAT_KNOWN" | string | replace('"', '&quot;') %]", guess: "[% "PLUGIN_CASSETTE_BEAT_GUESS" | string | replace('"', '&quot;') %]", fixed: "[% "PLUGIN_CASSETTE_BEAT_FIXED" | string | replace('"', '&quot;') %]", stored: "[% "PLUGIN_CASSETTE_BEAT_BY_STORED" | string | replace('"', '&quot;') %]", wait: "[% "PLUGIN_CASSETTE_BEAT_BY_WAIT" | string | replace('"', '&quot;') %]", dropped: "[% "PLUGIN_CASSETTE_BEAT_BY_DROPPED" | string | replace('"', '&quot;') %]", own: "[% "PLUGIN_CASSETTE_BEAT_BY_OWN" | string | replace('"', '&quot;') %]", paused: "[% "PLUGIN_CASSETTE_BEAT_BY_PAUSED" | string | replace('"', '&quot;') %]", off: "[% "PLUGIN_CASSETTE_BEAT_BY_OFF" | string | replace('"', '&quot;') %]", unknown: "[% "PLUGIN_CASSETTE_BEAT_BY_UNKNOWN" | string | replace('"', '&quot;') %]" };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
@@ -536,23 +542,35 @@ function chooseTab(name) {
 // The beats of the song that plays, stored before (Beats.pm), and the user's correction.
 // song: the last answer, of is the player it is about
 let song = null;
+// A correction: "half+2!" = tempo and bar, place, ! = tapped from a 1 on (the applet's Beats.lua)
+const IN4 = { "3": "none", "3half": "half", "3double": "double" };       // the tempo of the ones with 3 beats a bar
+let bar = null;              // { url, three }: chosen on the page for this song, counts with the taps
+function fixOf(s) {
+	const fix = s.fix || "none", kind = fix.replace(/[+!].*/, "");
+	return { fix, three: kind in IN4, tempo: IN4[kind] || kind };
+}
+const inThree = s => bar && bar.url === s.url ? bar.three : fixOf(s).three;
 function beat(p) {
 	const s = song && song.of === p.id ? song : null, has = !!(s && s.src);
 	$("song").firstChild.textContent = s && s.url ? s.title || s.url : "";
 	$("song").lastChild.textContent = s && s.artist || "";
-	$("fixes").hidden = $("beatHint").hidden = !has;
-	const fix = has && s.fix || "none";
-	for (const b of $("fixes").children) b.hidden = has && !+s.bar && ["3", "shift"].includes(b.dataset.value);   // 1 and 3 are not known
-	check($("fixes"), fix);
+	$("beatHint").hidden = !has;
+	$("tap").hidden = $("tapSays").hidden = !has || !+s.playing;
+	if (!taps.length) tapText();
+	const { fix, tempo: speed } = fixOf(has ? s : {});
+	$("unfix").hidden = fix === "none";
+	check($("meter"), has && inThree(s) ? "3" : "4");
+	$("meter").hidden = $("h51").hidden = !has;
+	$("h52").hidden = !has || !+s.playing;
 	$("beatSays").textContent = !s ? "" : !s.url ? BEAT.idle : !has ? BEAT.none : "";
 	$("beatSays").hidden = has;
 	$("beatMore").hidden = !(s && s.url);
 	if (!s || !s.url) return;
-	const bpm = Math.round(s.bpm * ({ half: .5, double: 2 }[fix] || 1));
+	const bpm = Math.round(s.bpm * ({ half: .5, double: 2, "2of3": 2 / 3 }[speed] || 1));
 	const facts = {
 		by: !p.connected ? BEAT.off : !+s.playing ? BEAT.paused : !has ? BEAT.own : BEAT[p.beats] || BEAT.unknown,
 		tempo: has && bpm ? BEAT.bpm.replace("%1", bpm) + (bpm === +s.bpm ? "" : " " + BEAT.was.replace("%1", s.bpm)) : "",
-		ones: !has ? "" : !+s.bar ? BEAT.guess : ["3", "shift"].includes(fix) ? BEAT.fixed : BEAT.known,
+		ones: !has ? "" : fix.endsWith("!") || +s.bar && fix !== "none" ? BEAT.fixed : +s.bar ? BEAT.known : BEAT.guess,
 		src: has ? BEAT[s.src] : "",
 		stored: has ? BEAT.count.replace("%1", s.beats).replace("%2", new Date(s.stored * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })) : ""
 	};
@@ -567,19 +585,109 @@ async function loadSong() {
 	try {
 		const r = await ask(["cassette", "song", "player:" + p.id]);
 		if (sending || at !== sends || p.id !== current) return;
+		if (!song || song.url !== r.url) { taps = []; $("tapSays").textContent = ""; }
 		song = { ...r, of: p.id };
 		beat(p);
 	} catch (e) { /* load() says so */ }
 }
-$("fixes").addEventListener("click", e => {
-	const b = e.target.closest(".pick"), p = player();
-	if (!b || !p || !song || song.of !== p.id || !song.src || (song.fix || "none") === b.dataset.value) return;
-	song.fix = b.dataset.value;      // shown at once
+function setFix(fix) {
+	const p = player();
+	if (!p || !song || song.of !== p.id || !song.src) return;
+	song.fix = fix;                  // shown at once
 	sends++;
-	waiting.set("fix " + song.url, ["cassette", "setfix", "url:" + song.url, "fix:" + b.dataset.value]);     // the song on the page, if the next one began just now
+	waiting.set("fix " + song.url, ["cassette", "setfix", "url:" + song.url, "fix:" + fix]);     // the song on the page, if the next one began just now
 	beat(p); note();
 	if (!sending) send();
+}
+$("meter").addEventListener("click", e => {
+	const b = e.target.closest(".pick"), p = player();
+	if (!b || !song || !p) return;
+	bar = { url: song.url, three: b.dataset.value === "3" };
+	beat(p);
 });
+$("unfix").addEventListener("click", () => { bar = null; $("tapSays").textContent = ""; setFix("none"); });
+
+// Tapping along, the first tap on a 1 (user, 2026-12-27): the taps' tempo and place against the stored beats give the correction.
+// Counted in half stored beats from madmom's first 1, so that a song may change its tempo.
+// every: a beat, strong: a 1 or 3; places in the order of STEPS in the applet's Beats.lua
+const KINDS = {
+	none: { every: 2, strong: 4, places: [0, 2, 1, 3] }, half: { every: 4, strong: 8, places: [0, 4, 2, 6] },
+	double: { every: 1, strong: 2, places: [0, 1] }, "2of3": { every: 3, strong: 6, places: [0, 3, 1, 4, 2, 5] },
+	"3": { every: 2, strong: 6, places: [0, 2, 4, 1, 3, 5] }, "3half": { every: 4, strong: 12, places: [0, 4, 8, 2, 6, 10] }, "3double": { every: 1, strong: 3, places: [0, 1, 2] }
+};
+const TAP_LAG = 0;       // ms: what is heard is this much further in the song than Lyrion says; about 0 on the box (2026-12-27: Lyrion is 250 to 300 ms
+                         // ahead of the applet, and so is the sound by the delay the Pico learned)
+const TAPS = 8;
+let taps = [], clock = [], stored = null, tapEnd;       // clock: song time minus the phone's, one for each question
+const middle = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+function tapText(n) {
+	$("tap").firstChild.textContent = n ? TAP.on.replace("%1", n) : TAP.go;
+	$("tap").lastChild.textContent = TAP.hint;
+}
+async function askClock() {
+	const p = player(), url = song.url, a = performance.now(), r = await ask(["cassette", "song", "player:" + p.id]), b = performance.now();
+	if (r.url === url && +r.playing) clock.push(r.time * 1000 - (a + b) / 2);
+}
+async function startTaps() {
+	clock = [];
+	const url = song.url;
+	try {
+		if (!stored || stored.url !== url) {
+			const r = await ask(["cassette", "beats", "url:" + url]);
+			let t = 0;
+			stored = { url, at: r.beats.split(" ").map(g => t += +g), first: Math.max(0, (r.bar || "").indexOf("1")) };
+		}
+		while (taps.length && clock.length < 12) { await askClock(); await new Promise(ok => setTimeout(ok, 350)); }
+	} catch (e) { /* judge() sees that something is missing */ }
+}
+function tapped(t) {
+	if (!song || !song.src) return;
+	if (!taps.length) { taps = [t]; startTaps(); } else taps.push(t);
+	clearTimeout(tapEnd);
+	const gap = taps.length > 2 ? middle(taps.slice(1).map((x, i) => x - taps[i])) : 0;
+	tapText(gap ? Math.round(60000 / gap) : "\u2026");
+	tapEnd = setTimeout(() => { const all = taps; taps = []; judge(all); }, Math.max(1300, 2.2 * gap));
+}
+// Where in the stored beats is this moment of the song, in half beats from the first 1
+function place(ms) {
+	const a = stored.at;
+	let lo = 0, hi = a.length - 1;
+	while (hi - lo > 1) { const m = lo + hi >> 1; if (a[m] <= ms) lo = m; else hi = m; }
+	return 2 * (lo + (ms - a[lo]) / (a[hi] - a[lo]) - stored.first);
+}
+// The correction for these taps: { fix } or { why }
+function fitTaps(all, known, three) {
+	const gap = middle(all.slice(1).map((x, i) => x - all[i]));
+	const n = [0];                   // beats since the first tap; a missed one counts
+	for (let i = 1; i < all.length; i++) n.push(n[i - 1] + Math.max(1, Math.round((all[i] - all[i - 1]) / gap)));
+	const offset = middle(clock) + TAP_LAG, x = all.map(t => place(t + offset)), len = all.length;
+	const mn = n.reduce((a, b) => a + b) / len, mx = x.reduce((a, b) => a + b) / len;
+	const each = n.reduce((s, v, i) => s + (v - mn) * (x[i] - mx), 0) / n.reduce((s, v) => s + (v - mn) ** 2, 0);
+	const off = Math.sqrt(x.reduce((s, v, i) => s + (v - mx - each * (n[i] - mn)) ** 2, 0) / len);
+	if (!(each > 0) || off > .22 * each) return { why: "uneven" };
+	let best = null;                 // taps on every beat, or perhaps on the strong ones only
+	for (const [kind, k] of Object.entries(KINDS)) for (const strong of [false, true]) {
+		const per = strong ? k.strong : k.every, miss = Math.abs(Math.log(each / per));
+		if (kind in IN4 !== three || strong && ["none", "double", "3double"].includes(kind)) continue;
+		if (miss < .09 && (!best || miss < best.miss)) best = { ...k, kind, per, miss };
+	}
+	if (!best) return { why: "nofit" };
+	// all taps say where the 1 is, not only the first (unless just the strong ones were tapped)
+	const a = x.map((v, i) => (v - (best.per === best.strong ? 0 : best.per * (n[i] % (best.strong / best.per)))) / best.strong * 2 * Math.PI), at = Math.atan2(a.reduce((s, v) => s + Math.sin(v), 0), a.reduce((s, v) => s + Math.cos(v), 0)) / 2 / Math.PI * best.strong;
+	const far = k => { const d = (((at - k) % best.strong) + best.strong) % best.strong; return Math.min(d, best.strong - d); };
+	let i = 0;
+	best.places.forEach((k, j) => { if (far(k) < far(best.places[i]) - .01) i = j; });
+	return { fix: best.kind + (i ? "+" + i : "") + (known ? "" : "!") };
+}
+function judge(all) {
+	tapText();
+	const bpm = all.length > 2 ? Math.round(60000 * (all.length - 1) / (all[all.length - 1] - all[0])) : 0;
+	const r = all.length < TAPS ? { why: "uneven" } : !stored || !song || stored.url !== song.url || clock.length < 3 ? { why: "noclock" } : fitTaps(all, !!+song.bar, inThree(song));
+	$("tapSays").textContent = TAP[r.why || "set"].replace("%1", bpm);
+	if (r.fix && r.fix !== (song.fix || "none")) setFix(r.fix);
+}
+$("tap").addEventListener("pointerdown", e => { if (e.isPrimary && !e.button) tapped(e.timeStamp); });
+$("tap").addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); tapped(e.timeStamp); } });
 
 // The entries of the EJECT round, and the settings of the selected one: the one
 // that runs, or the one tapped while the player is off

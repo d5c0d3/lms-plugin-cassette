@@ -408,56 +408,6 @@ PLUGIN_CASSETTE_BEAT_SONG
 	EN	This song
 	NL	Dit nummer
 
-PLUGIN_CASSETTE_FIX_NONE
-	DE	Wie erkannt
-	EN	As found
-	NL	Zoals gevonden
-
-PLUGIN_CASSETTE_FIX_NONE_WHEN
-	DE	ohne Korrektur
-	EN	no correction
-	NL	geen correctie
-
-PLUGIN_CASSETTE_FIX_HALF
-	DE	Halb
-	EN	Half
-	NL	Half
-
-PLUGIN_CASSETTE_FIX_HALF_WHEN
-	DE	blinkt zu schnell
-	EN	flashes too fast
-	NL	flitst te snel
-
-PLUGIN_CASSETTE_FIX_DOUBLE
-	DE	Doppelt
-	EN	Double
-	NL	Dubbel
-
-PLUGIN_CASSETTE_FIX_DOUBLE_WHEN
-	DE	blinkt zu langsam
-	EN	flashes too slowly
-	NL	flitst te langzaam
-
-PLUGIN_CASSETTE_FIX_3
-	DE	3 Schläge im Takt
-	EN	3 beats a bar
-	NL	3 tellen per maat
-
-PLUGIN_CASSETTE_FIX_3_WHEN
-	DE	für Stücke im 3/4-Takt
-	EN	for songs in 3/4 time
-	NL	voor nummers in 3/4
-
-PLUGIN_CASSETTE_FIX_SHIFT
-	DE	Einen Schlag weiter
-	EN	One beat on
-	NL	Eén tel verder
-
-PLUGIN_CASSETTE_FIX_SHIFT_WHEN
-	DE	1 und 3 liegen auf 2 und 4
-	EN	1 and 3 are on 2 and 4
-	NL	1 en 3 vallen op 2 en 4
-
 PLUGIN_CASSETTE_BEAT_HINT
 	DE	Gilt nur für dieses Stück, bei jedem Abspielen. Die Lichter folgen nach wenigen Sekunden.
 	EN	For this song only, every time it plays. The lights follow after a few seconds.
@@ -577,3 +527,63 @@ PLUGIN_CASSETTE_BEAT_BY_UNKNOWN
 	DE	noch nicht gemeldet
 	EN	not reported yet
 	NL	nog niet gemeld
+
+PLUGIN_CASSETTE_TAP
+	DE	Takt mitklopfen
+	EN	Tap the beat
+	NL	Tik de beat mee
+
+PLUGIN_CASSETTE_TAP_HINT
+	DE	auf der 1 anfangen, mindestens 8-mal
+	EN	start on the 1, at least 8 times
+	NL	begin op de 1, minstens 8 keer
+
+PLUGIN_CASSETTE_TAP_ON
+	DE	%1 pro Minute
+	EN	%1 a minute
+	NL	%1 per minuut
+
+PLUGIN_CASSETTE_TAP_UNEVEN
+	DE	Bitte mindestens 8-mal und möglichst gleichmäßig klopfen.
+	EN	Please tap at least 8 times, as evenly as you can.
+	NL	Tik minstens 8 keer, zo gelijkmatig mogelijk.
+
+PLUGIN_CASSETTE_TAP_NOFIT
+	DE	%1 pro Minute passt zu keiner Korrektur der gespeicherten Schläge. Bitte noch einmal klopfen.
+	EN	%1 a minute fits none of the corrections of the stored beats. Please try once more.
+	NL	%1 per minuut past bij geen correctie van de opgeslagen tellen. Probeer het nog eens.
+
+PLUGIN_CASSETTE_TAP_NOCLOCK
+	DE	Die Stelle im Stück ist noch nicht bekannt. Bitte noch einmal klopfen.
+	EN	The place in the song is not known yet. Please tap once more.
+	NL	De plek in het nummer is nog niet bekend. Tik nog eens.
+
+PLUGIN_CASSETTE_TAP_SET
+	DE	Geklopft: %1 pro Minute, das erste Mal auf der 1. Die Lichter folgen gleich.
+	EN	You tapped %1 a minute, the first one as the 1. The lights follow in a moment.
+	NL	Je tikte %1 per minuut, de eerste als de 1. De lampjes volgen zo.
+
+PLUGIN_CASSETTE_BEAT_BAR
+	DE	Takt wählen
+	EN	Choose the bar
+	NL	Kies de maat
+
+PLUGIN_CASSETTE_BEAT_BAR_4
+	DE	oder 2/4: die meisten Stücke
+	EN	or 2/4: most songs
+	NL	of 2/4: de meeste nummers
+
+PLUGIN_CASSETTE_BEAT_BAR_3
+	DE	Walzer: 1-2-3
+	EN	waltz: 1-2-3
+	NL	wals: 1-2-3
+
+PLUGIN_CASSETTE_BEAT_TAP
+	DE	Mitklopfen
+	EN	Tap along
+	NL	Tik mee
+
+PLUGIN_CASSETTE_BEAT_UNFIX
+	DE	Korrektur entfernen
+	EN	Remove correction
+	NL	Correctie verwijderen

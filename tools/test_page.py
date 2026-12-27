@@ -70,7 +70,7 @@ try:
                 t.send("Emulation.setDeviceMetricsOverride", width=w, height=900, deviceScaleFactor=2, mobile=True)
                 t.js("openTab('lights'); $('picker').hidden = false")
                 check(f"no text cut off at {w} px, lights in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
-                t.js("openTab('beat'); $('fixes').hidden = $('beatMore').hidden = false; $('beatFacts').querySelectorAll('dd').forEach(d => { d.textContent = BEAT.dropped })")
+                t.js("openTab('beat'); for (const id of ['meter', 'h51', 'h52', 'tap', 'unfix', 'beatMore']) $(id).hidden = false; $('beatFacts').querySelectorAll('dd').forEach(d => { d.textContent = BEAT.dropped })")
                 check(f"no text cut off at {w} px, beat in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
                 t.js("openTab('cassette')")
                 check(f"no text cut off at {w} px, cassette in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
@@ -250,7 +250,7 @@ try:
         check("none known: the examples", t.until("coloursOf", "", 4), "")
 
         # the tempo
-        rate = "(p0 => new Promise(ok => { paint(); const a = played, t = performance.now(); setTimeout(() => { paint(); ok(Math.round((played - a) / (performance.now() - t) * 120)); }, 600); }))()"
+        rate = "(p0 => new Promise(ok => { paint(); const a = played, t = playedAt; setTimeout(() => { paint(); ok(Math.round((played - a) / (playedAt - t) * 120)); }, 600); }))()"
         got = t.js(rate)
         check(f"no tempo known: the loops as they are ({got})", abs(got - 120) <= 2, True)
         for n, want in ((90, 90), (150, 150)):
@@ -323,8 +323,11 @@ try:
         t.until("document.querySelector('#settings')?.hidden === false")
         lyrion("playlist", "clear", player=me)
         t.js("$('tab-beat').click()")
-        beat = "[$('song').innerText.replace(/\\n/g, ' / '), [...$('fixes').children].filter(b => b.offsetParent).map(b => b.dataset.value).join(), $('fixes').querySelector('[aria-checked=true]').dataset.value].join(' | ')"
-        fix = "document.querySelector('#fixes [data-value=\"%s\"]').click()"
+        corr = "[$('meter').querySelector('[aria-checked=true]').dataset.value, song.fix || 'none', !$('unfix').hidden].join()"
+        def setfix(n, value):              # as if tapped
+            lyrion("cassette", "setfix", "url:" + urls[n], "fix:" + value)
+            t.until("song.fix || 'none'", value, 5)
+
         check("no song", t.until("$('beatSays').textContent", "No song is playing.", 4), "No song is playing.")
         fact = "document.querySelector('[data-fact=%s] dd').textContent"
         urls = []
@@ -341,7 +344,7 @@ try:
             t.until("song?.url", url, 6)
 
         play(urls[0])
-        check("madmom's song: all corrections", t.js(beat).split(" | ")[1:], ["none,half,double,3,shift", "none"])
+        check("madmom's song: 4/4, no correction", t.js(corr), "4,none,false")
         check("its title", "One" in t.js("$('song').innerText"), True)
         check("no artist known: nothing said about one", t.js("$('song').lastChild.textContent"), "")
         check("its details", (t.js(fact % "tempo"), t.js(fact % "ones"), t.js(fact % "src"), t.js(fact % "stored").startswith("41 beats, ")), ("150 beats a minute", "from the scan", "madmom scan: beats and bars", True))
@@ -352,27 +355,56 @@ try:
             lyrion("cassette", "state", "fx:2", "lit:1", "beats:" + by, player=me)
             check("lights now: " + by, t.until(fact % "by", want, 5), want)
         t.picture("beat.png")
-        t.js(fix % "half")
-        check("half: shown at once", (t.js("$('fixes').querySelector('[aria-checked=true]').dataset.value"), t.js(fact % "tempo")), ("half", "75 beats a minute (found: 150)"))
-        time.sleep(0.7)
-        check("... and stored", lyrion("cassette", "beats", "url:" + urls[0]).get("fix"), "half")
-        t.js(fix % "3" + ";" + fix % "shift")
-        time.sleep(0.8)
-        check("two quick taps: the last one counts", lyrion("cassette", "beats", "url:" + urls[0]).get("fix"), "shift")
+        for value, want in (("half", "75 beats a minute (found: 150)"), ("2of3+1", "100 beats a minute (found: 150)"), ("3half", "75 beats a minute (found: 150)")):
+            setfix(0, value)
+            check("corrected, " + value, (t.js(corr), t.js(fact % "tempo"), t.js(fact % "ones")), ("%s,%s,true" % (value.startswith("3") and "3" or "4", value), want, "corrected by you"))
+        t.picture("beat-3.png")
+        t.js("$('unfix').click()")
+        check("remove the correction", t.js(corr), "4,none,false")
+        time.sleep(.6)
+        check("... on the server too", lyrion("cassette", "beats", "url:" + urls[0]).get("fix"), None)
+        # tapping along: taps made up from the stored beats (400 ms apart, the first 1 at 500 ms), with a finger's unevenness
+        tap_at = """(() => { const js = %s; clock = [0, 0, 0]; stored = { url: song.url, at: Array.from({ length: 200 }, (_, i) => 500 + 400 * i), first: %d };
+            const three = %s;
+            return fitTaps(js.map((v, i) => 500 + 400 * v - TAP_LAG + [0, 25, -20, 10, -30, 15, -5, 20][i %% 8]), %s, three); })()"""
+        for what, start, each, first, known, want in (
+                ("on the stored beats", 8, 1, 0, 1, "none"), ("the first on a 2", 9, 1, 0, 1, "none+1"), ("between them", 8.5, 1, 0, 1, "none+2"), ("every second one", 8, 2, 0, 1, "half"), ("the ones between", 9, 2, 0, 1, "half+2"),
+                ("twice as fast", 8, .5, 0, 1, "double"), ("2 for 3", 9, 1.5, 0, 1, "2of3"), ("2 for 3, half a beat on", 9.5, 1.5, 0, 1, "2of3+2"),
+                ("Clean as measured: snare on the first 1", 11, 1.5, 2, 1, "2of3"), ("... kick on the first tap", 9.5, 1.5, 2, 1, "2of3+1"), ("only 1 and 3 of it", 9.5, 3, 2, 1, "2of3+1"),
+                ("2 for 3, librosa", 9.5, 1.5, 0, 0, "2of3+2!"), ("on the beats, librosa", 8, 1, 0, 0, "none!"), ("every second one, librosa", 9, 2, 0, 0, "half+2!")):
+            taps_ = [start + each * i for i in range(12)]
+            check("taps: " + what, t.js(tap_at % (taps_, first, "false", "true" if known else "false")), {"fix": want})
+        for what, start, each, known, want in (("as found", 9, 1, 1, "3"), ("one beat on", 10, 1, 1, "3+1"), ("two on", 11, 1, 1, "3+2"), ("half", 12, 2, 1, "3half"),
+                                               ("half, one on", 14, 2, 1, "3half+1"), ("double", 9, .5, 1, "3double"), ("only the 1", 10, 3, 1, "3+1"), ("librosa", 10, 1, 0, "3+1!")):
+            check("taps in 3/4: " + what, t.js(tap_at % ([start + each * i for i in range(12)], 0, "true", "true" if known else "false")), {"fix": want})
+        check("taps: a missed one does no harm", t.js(tap_at % ([8, 10, 12, 16, 18, 20, 22, 24, 26, 28], 0, "false", "true")), {"fix": "half"})
+        check("taps: no such tempo", t.js(tap_at % ([8 + 1.22 * i for i in range(12)], 0, "false", "true")), {"why": "nofit"})
+        check("taps: uneven", t.js(tap_at % ([8, 9, 10.5, 11, 12.7, 13, 14.4, 15, 16.6], 0, "false", "true")), {"why": "uneven"})
+        t.js("document.querySelector('#meter [data-value=\"3\"]').click()")
         time.sleep(2.5)
-        check("stays when the page asks again", t.js(beat).split(" | ")[2], "shift")
-        t.js(fix % "none")
-        time.sleep(0.7)
-        check("back to as found", lyrion("cassette", "beats", "url:" + urls[0]).get("fix"), None)
+        check("3/4 chosen: stays, changes nothing yet", (t.js(corr), t.js("inThree(song)")), ("3,none,false", True))
+        t.js("document.querySelector('#meter [data-value=\"4\"]').click()")
+        t.js("stored = null; taps = []; $('tap').scrollIntoView({ block: 'center' })")
+        x, y = json.loads(t.js("JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])($('tap').getBoundingClientRect()))"))
+        begin = time.time()
+        for i in range(10):                   # real touches, every second stored beat
+            time.sleep(max(0, begin + .8 * i - time.time()))
+            finger("Start", x, y)
+            finger("End")
+        check("real taps: half, stored", t.until("fixOf(song).tempo", "half", 5), "half")
+        time.sleep(.6)
+        check("... on the server too", lyrion("cassette", "beats", "url:" + urls[0]).get("fix", "")[:4], "half")
+        check("... and said", t.js("$('tapSays').textContent.startsWith('You tapped 7')"), True)
+        t.picture("beat-tapped.png")
+        t.js("$('unfix').click()")
+        time.sleep(.6)
         play(urls[1])
-        check("librosa's song: only the tempo", t.js(beat).split(" | ")[1:], ["none,half,double", "none"])
-        check("... and says that 1 and 3 are a guess", t.js(fact % "ones"), "guessed by the box")
+        check("librosa's song: 1 and 3 a guess", (t.js(corr), t.js(fact % "ones")), ("4,none,false", "guessed by the box"))
+        setfix(1, "none+1!")
+        check("tapped: 1 and 3 known", (t.js(corr), t.js(fact % "ones")), ("4,none+1!,true", "corrected by you"))
         t.picture("beat-librosa.png")
-        t.js("$('fixes').children[2].focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))")
-        time.sleep(0.7)
-        check("arrow keys skip the hidden ones", lyrion("cassette", "beats", "url:" + urls[1]).get("fix"), None)
         play(urls[2])
-        check("a song without beats: nothing to correct", t.js("$('fixes').hidden && $('beatSays').textContent.slice(0, 19)"), "No beats are stored")
+        check("a song without beats: nothing to correct", t.js("$('tap').hidden && $('meter').hidden && $('unfix').hidden && $('beatSays').textContent.slice(0, 19)"), "No beats are stored")
         check("... only what the lights do", t.js("[...$('beatFacts').children].filter(d => d.offsetParent).map(d => d.dataset.fact).join()"), "by")
         check("... by the box's own beat, whatever the song before had", t.js(fact % "by"), "the box's own beat")
         t.picture("beat-none.png")
