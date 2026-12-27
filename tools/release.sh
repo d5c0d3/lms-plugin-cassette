@@ -14,5 +14,5 @@ ZIP="dist/Cassette_$(echo "$V" | tr . _).zip"
 git add repo.xml
 git commit -qm "Release Cassette $V
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 git log --oneline -1
