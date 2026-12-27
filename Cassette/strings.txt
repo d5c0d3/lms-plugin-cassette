@@ -583,6 +583,36 @@ PLUGIN_CASSETTE_BEAT_TAP
 	EN	Tap along
 	NL	Tik mee
 
+PLUGIN_CASSETTE_BEAT_STRONG
+	DE	Starke Lichter auf
+	EN	Strong lights on
+	NL	Sterke lampjes op
+
+PLUGIN_CASSETTE_BEAT_STRONG_1
+	DE	1 und 3
+	EN	1 and 3
+	NL	1 en 3
+
+PLUGIN_CASSETTE_BEAT_STRONG_KICK
+	DE	mit der Bassdrum
+	EN	with the bass drum
+	NL	met de basdrum
+
+PLUGIN_CASSETTE_BEAT_STRONG_2
+	DE	2 und 4
+	EN	2 and 4
+	NL	2 en 4
+
+PLUGIN_CASSETTE_BEAT_STRONG_SNARE
+	DE	mit der Snare
+	EN	with the snare
+	NL	met de snare
+
+PLUGIN_CASSETTE_BEAT_STRONG_TAP
+	DE	Erst mitklopfen: Bei diesem Stück ist die 1 noch nicht bekannt.
+	EN	Tap along first: the 1 of this song is not known yet.
+	NL	Tik eerst mee: de 1 van dit nummer is nog niet bekend.
+
 PLUGIN_CASSETTE_BEAT_UNFIX
 	DE	Korrektur entfernen
 	EN	Remove correction
