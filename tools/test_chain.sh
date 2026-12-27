@@ -96,7 +96,7 @@ U1=file:///tmp/cassette-test-song.flac
 q "[\"\",[\"cassette\",\"setfix\",\"url:$U1\",\"fix:half\"]]" > /dev/null
 q "[\"\",[\"cassette\",\"setbeats\",\"url:$U1\",\"src:madmom\",\"beats:500 400 400 400 400\",\"bar:12341\"]]" > /dev/null
 check "a song without beats: nothing corrected" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -c '"beatfix"')" 0
-q "[\"\",[\"cassette\",\"setfix\",\"url:$U1\",\"fix:shift\"]]" > /dev/null
+q "[\"\",[\"cassette\",\"setfix\",\"url:$U1\",\"fix:none+1\"]]" > /dev/null
 sleep 1
 q "[\"$P\",[\"playerpref\",\"plugin.cassette:font\",\"marker\"]]" > /dev/null
 sleep 1
