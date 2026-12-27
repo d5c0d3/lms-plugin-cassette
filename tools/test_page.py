@@ -2,7 +2,7 @@
 """The page in headless Chromium: taps, what the server then has, pictures.
 
 Needs the test server with a player: tools/test_server.sh tools/test_chain.sh ../BoomBox 25
-Usage: test_page.py OUT_DIR
+Usage: test_page.py OUT_DIR [lights | rest | beat]    only that part (default: all). Side by side: tools/test_all.sh
 """
 import json
 import pathlib
@@ -12,9 +12,12 @@ import sys
 import tempfile
 import time
 import urllib.request
+import wave
 
 import browser
-from browser import BASE, Tab, check, lyrion, player
+from browser import BASE, INSTANCE, Tab, check, lyrion, player
+
+PART = (sys.argv[2:] or ["all"])[0]
 
 end = time.time() + 20
 while time.time() < end:
@@ -27,12 +30,12 @@ while time.time() < end:
 time.sleep(3)      # the chain test changes settings first
 
 home = tempfile.mkdtemp(dir=pathlib.Path.home(), prefix="cassette-page-test-")   # the snap sees only $HOME
-chrome = subprocess.Popen(["chromium", "--headless=new", "--remote-debugging-port=9333", f"--user-data-dir={home}",
+chrome = subprocess.Popen(["chromium", "--headless=new", f"--remote-debugging-port={9333 + INSTANCE}", f"--user-data-dir={home}",
                            "--no-first-run", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     for _ in range(60):
         try:
-            tabs = json.load(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=2))
+            tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{9333 + INSTANCE}/json", timeout=2))
             break
         except OSError:
             time.sleep(0.25)
@@ -43,278 +46,373 @@ try:
     on = "document.querySelector('[data-name=%s] [aria-checked=true]')?.dataset.value"
     tap = "document.querySelector('[data-name=%s] [data-value=\"%s\"]').click()"
 
-    for theme in ("dark", "light"):
-        t.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": theme}])
-        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
-        t.until("document.querySelector('#settings')?.hidden === false")
-        t.js("Promise.all([...document.images].map(i => i.decode().catch(() => 0))).then(() => 1)")
-        t.picture(f"page-{theme}.png")
-    for lang, want in (("DE", "Zurück zum Standard"), ("NL", "Terug naar standaard"), ("EN", "Back to standard")):
-        lyrion("pref", "language", lang)
-        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
-        t.until("document.querySelector('#settings')?.hidden === false")
-        check(f"text in {lang}", t.js("document.querySelector('.std').textContent"), want)
-        check(f"nothing wider than the phone in {lang}", t.js("document.documentElement.scrollWidth"), 412)
-        cramped = "[...document.querySelectorAll('button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map(b => b.innerText).join()"
-        for w in (360, 412):
-            t.send("Emulation.setDeviceMetricsOverride", width=w, height=900, deviceScaleFactor=2, mobile=True)
-            t.js("openTab('lights'); $('picker').hidden = false")
-            check(f"no text cut off at {w} px, lights in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
-            t.js("openTab('cassette')")
-            check(f"no text cut off at {w} px, cassette in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
-        t.js("$('picker').hidden = true")
-        t.js("Promise.all([...document.images].map(i => i.decode().catch(() => 0))).then(() => 1)")
-        t.picture(f"page-{lang}.png")
-    check("name of the player", t.js("$('name').textContent"), "Test box")
-    check("shows what the server has", t.js(on % "font"), player()["font"])
-    check("nothing wider than the phone", t.js("document.documentElement.scrollWidth"), 412)
-    t.js(tap % ("font", "marker"))
-    check("tap shows at once", t.js(on % "font"), "marker")
-    time.sleep(0.7)
-    check("... and is on the server", player()["font"], "marker")
-    t.js(tap % ("blankAfterStop", "30") + ";" + tap % ("blankAfterStop", "1") + ";" + tap % ("blankAfterStop", "5"))
-    time.sleep(1)
-    check("three quick taps: the last one counts", (t.js(on % "blankAfterStop"), str(player()["blankAfterStop"])), ("5", "5"))
-    check("no note", t.js("$('note').hidden"), True)
-    t.js("document.querySelector('[data-std=blankAfterStop]').click()")
-    time.sleep(0.7)
-    check("back to standard", str(player()["blankAfterStop"]), "10")
-    check("... then its button is gone", t.js("document.querySelector('[data-std=blankAfterStop]').hidden"), True)
+    me = player()["id"]
     vis = "[...document.querySelectorAll('[role=tabpanel]')].filter(x => !x.hidden).map(x => x.id).join()"
-    check("the cassette first", t.js(vis), "cassette")
-    check("no switch for moving lights there", t.js("$('moving').offsetHeight"), 0)
-    t.js("$('tab-lights').click()")
-    check("tab: lights", t.js(vis), "lights")
-    own = "[...document.querySelectorAll('[data-own]')].filter(x => !x.hidden).map(x => x.dataset.own).join()"
-    row = "document.querySelectorAll('#effects li')[%d].querySelector('.%s')"
-    here = "[...document.querySelectorAll('#effects .fx')].findIndex(b => b.getAttribute('aria-pressed') === 'true')"
-    STD = "bar/album,sparkle/album/near,flow/one,bar/meter"
-
-    def answers(n):                       # no Pico here: say for it which entry runs
-        lyrion("cassette", "state", f"fx:{n}", player=player()["id"])
-
-    check("the entries", t.js("[...document.querySelectorAll('#effects .fx span')].map(x => x.innerText.replace('\\n', ' ')).join()"),
-          "Bar Cover,Sparkle Cover,Flow Beats 1 and 3,Bar Meter")
-    for i, name, want in ((0, "Bar", "bar,fromCover"), (1, "Sparkle", "sparkle,fromCover,covers"), (2, "Flow", "flow")):
-        t.js(row % (i, "fx") + ".click()")
-        time.sleep(0.6)
-        check(f"{name} stays while the player has not answered", t.js(here), i)
-        answers(i + 1)
-        check(f"settings of {name}", (t.js("$('ownName').textContent"), t.js(own)), (name, want))
-    t.js("$('add').click()")
-    check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 11)
-    check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 11 + 6 + 3 + 2)     # the five of the combined effects: once one is selected
-    check("its box is well apart from the added ones", t.js("$('picker').getBoundingClientRect().top - $('effects').getBoundingClientRect().bottom > 60"), True)
-    check("each says what it does", t.js("[...document.querySelectorAll('#picker small')].filter(s => s.innerText.length > 20).length"), 11)
-    check("so do the added ones, for a mouse", t.js("[...document.querySelectorAll('.fx')].every(b => b.title.length > 20)"), True)
-    check("and the selected one, above its settings", t.js("$('about').innerText"), "Colours run round the ring at the tempo of the music.")
-    t.picture("lights-add.png")
-    t.js("document.querySelector('[data-add=bar]').click()")
-    time.sleep(0.8)
-    answers(5)
-    check("added at the end, selected", (player()["lightsRound"], t.js(here)), (STD + ",bar/album", 4))
-    t.js("document.querySelector('[data-opt=bar] [data-value=warm]').click()")
-    time.sleep(0.6)
-    check("its own colours, the other bars keep theirs", player()["lightsRound"], STD + ",bar/warm")
-    t.picture("lights-bar.png")
-    t.js("$('add').click(); document.querySelector('[data-add=layer-flow]').click()")
-    time.sleep(0.8)
-    answers(6)
-    check("six at most", t.js("!$('add') && $('picker').hidden"), True)
-    check("settings of a layer effect", t.js(own), "combined,fromCover,covers")
-    check("its colours have their rings", t.js("[...document.querySelectorAll('[data-opt=combined] canvas')].map(c => c.dataset.ring in loops && c.dataset.ring).join()"),
-          "layer-flow/album,layer-flow/album,layer-flow/rainbow,layer-flow/warm,layer-flow/evening")
-    t.js("document.querySelector('[data-opt=combined] [data-value=lyrion]').click()")
-    time.sleep(0.6)
-    check("Lyrion green instead of the cover", (player()["lightsRound"], t.js(own)), (STD + ",bar/warm,layer-flow/lyrion/near", "combined"))
-    check("the front panel shows it", t.js("[$('plays').innerText.split('\\n').pop(), document.querySelector('.woofer canvas').dataset.ring in loops].join()"), "Lyrion,true")
-    t.picture("lights-lyrion.png")
-    t.js("document.querySelector('[data-opt=combined] [data-value=rainbow]').click()")
-    check("not from the cover: nothing about covers", t.js(own), "combined")
-    check("nothing wider than the phone: six entries", t.js("document.documentElement.scrollWidth"), 412)
-    t.picture("lights-six.png")
-    time.sleep(0.6)
 
     def finger(kind, x=None, y=None):
         t.send("Input.dispatchTouchEvent", type="touch" + kind, touchPoints=[] if x is None else [{"x": x, "y": y}])
 
-    def drag(a, b, hold=0.5):             # a finger holds tile a and takes it to tile b
-        t.js("scrollTo(0, 0)")
-        (x0, y0), (x1, y1) = [json.loads(t.js("JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(%s.getBoundingClientRect()))" % (row % (i, "fx")))) for i in (a, b)]
-        finger("Start", x0, y0)
-        time.sleep(hold)
-        for k in range(1, 9):
-            finger("Move", x0 + (x1 - x0) * k / 8, y0 + (y1 - y0) * k / 8)
-            if k == 5 and b > a and hold:
-                t.picture("lights-drag.png")
-        finger("End")
+    if PART in ("all", "lights"):
+        for theme in ("dark", "light"):
+            t.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": theme}])
+            t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+            t.until("document.querySelector('#settings')?.hidden === false")
+            t.js("Promise.all([...document.images].map(i => i.decode().catch(() => 0))).then(() => 1)")
+            t.picture(f"page-{theme}.png")
+        for lang, want in (("DE", "Zurück zum Standard"), ("NL", "Terug naar standaard"), ("EN", "Back to standard")):
+            lyrion("pref", "language", lang)
+            t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+            t.until("document.querySelector('#settings')?.hidden === false")
+            check(f"text in {lang}", t.js("document.querySelector('.std').textContent"), want)
+            check(f"nothing wider than the phone in {lang}", t.js("document.documentElement.scrollWidth"), 412)
+            cramped = "[...document.querySelectorAll('button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map(b => b.innerText).join()"
+            for w in (360, 412):
+                t.send("Emulation.setDeviceMetricsOverride", width=w, height=900, deviceScaleFactor=2, mobile=True)
+                t.js("openTab('lights'); $('picker').hidden = false")
+                check(f"no text cut off at {w} px, lights in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
+                t.js("openTab('beat'); $('fixes').hidden = $('beatMore').hidden = false; $('beatFacts').querySelectorAll('dd').forEach(d => { d.textContent = BEAT.dropped })")
+                check(f"no text cut off at {w} px, beat in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
+                t.js("openTab('cassette')")
+                check(f"no text cut off at {w} px, cassette in {lang}", (t.js(cramped), t.js("document.documentElement.scrollWidth")), ("", w))
+            t.js("$('picker').hidden = true")
+            t.js("Promise.all([...document.images].map(i => i.decode().catch(() => 0))).then(() => 1)")
+            t.picture(f"page-{lang}.png")
+        check("name of the player", t.js("$('name').textContent"), "Test box")
+        check("shows what the server has", t.js(on % "font"), player()["font"])
+        check("nothing wider than the phone", t.js("document.documentElement.scrollWidth"), 412)
+        t.js(tap % ("font", "marker"))
+        check("tap shows at once", t.js(on % "font"), "marker")
+        time.sleep(0.7)
+        check("... and is on the server", player()["font"], "marker")
+        t.js(tap % ("blankAfterStop", "30") + ";" + tap % ("blankAfterStop", "1") + ";" + tap % ("blankAfterStop", "5"))
+        time.sleep(1)
+        check("three quick taps: the last one counts", (t.js(on % "blankAfterStop"), str(player()["blankAfterStop"])), ("5", "5"))
+        check("no note", t.js("$('note').hidden"), True)
+        t.js("document.querySelector('[data-std=blankAfterStop]').click()")
+        time.sleep(0.7)
+        check("back to standard", str(player()["blankAfterStop"]), "10")
+        check("... then its button is gone", t.js("document.querySelector('[data-std=blankAfterStop]').hidden"), True)
+        vis = "[...document.querySelectorAll('[role=tabpanel]')].filter(x => !x.hidden).map(x => x.id).join()"
+        check("the cassette first", t.js(vis), "cassette")
+        check("no switch for moving lights there", t.js("$('moving').offsetHeight"), 0)
+        t.js("$('tab-lights').click()")
+        check("tab: lights", t.js(vis), "lights")
+        own = "[...document.querySelectorAll('[data-own]')].filter(x => !x.hidden).map(x => x.dataset.own).join()"
+        row = "document.querySelectorAll('#effects li')[%d].querySelector('.%s')"
+        here = "[...document.querySelectorAll('#effects .fx')].findIndex(b => b.getAttribute('aria-pressed') === 'true')"
+        STD = "bar/album,sparkle/album/near,flow/one,bar/meter"
+
+        def answers(n):                       # no Pico here: say for it which entry runs
+            lyrion("cassette", "state", f"fx:{n}", player=player()["id"])
+
+        check("the entries", t.js("[...document.querySelectorAll('#effects .fx span')].map(x => x.innerText.replace('\\n', ' ')).join()"),
+              "Bar Cover,Sparkle Cover,Flow Beats 1 and 3,Bar Meter")
+        for i, name, want in ((0, "Bar", "bar,fromCover"), (1, "Sparkle", "sparkle,fromCover,covers"), (2, "Flow", "flow")):
+            t.js(row % (i, "fx") + ".click()")
+            time.sleep(0.6)
+            check(f"{name} stays while the player has not answered", t.js(here), i)
+            answers(i + 1)
+            check(f"settings of {name}", (t.js("$('ownName').textContent"), t.js(own)), (name, want))
+        t.js("$('add').click()")
+        check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 11)
+        check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 11 + 6 + 3 + 2)     # the five of the combined effects: once one is selected
+        check("its box is well apart from the added ones", t.js("$('picker').getBoundingClientRect().top - $('effects').getBoundingClientRect().bottom > 60"), True)
+        check("each says what it does", t.js("[...document.querySelectorAll('#picker small')].filter(s => s.innerText.length > 20).length"), 11)
+        check("so do the added ones, for a mouse", t.js("[...document.querySelectorAll('.fx')].every(b => b.title.length > 20)"), True)
+        check("and the selected one, above its settings", t.js("$('about').innerText"), "Colours run round the ring at the tempo of the music.")
+        t.picture("lights-add.png")
+        t.js("document.querySelector('[data-add=bar]').click()")
         time.sleep(0.8)
+        answers(5)
+        check("added at the end, selected", (player()["lightsRound"], t.js(here)), (STD + ",bar/album", 4))
+        t.js("document.querySelector('[data-opt=bar] [data-value=warm]').click()")
+        time.sleep(0.6)
+        check("its own colours, the other bars keep theirs", player()["lightsRound"], STD + ",bar/warm")
+        t.picture("lights-bar.png")
+        t.js("$('add').click(); document.querySelector('[data-add=layer-flow]').click()")
+        time.sleep(0.8)
+        answers(6)
+        check("six at most", t.js("!$('add') && $('picker').hidden"), True)
+        check("settings of a layer effect", t.js(own), "combined,fromCover,covers")
+        check("its colours have their rings", t.js("[...document.querySelectorAll('[data-opt=combined] canvas')].map(c => c.dataset.ring in loops && c.dataset.ring).join()"),
+              "layer-flow/album,layer-flow/album,layer-flow/rainbow,layer-flow/warm,layer-flow/evening")
+        t.js("document.querySelector('[data-opt=combined] [data-value=lyrion]').click()")
+        time.sleep(0.6)
+        check("Lyrion green instead of the cover", (player()["lightsRound"], t.js(own)), (STD + ",bar/warm,layer-flow/lyrion/near", "combined"))
+        check("the front panel shows it", t.js("[$('plays').innerText.split('\\n').pop(), document.querySelector('.woofer canvas').dataset.ring in loops].join()"), "Lyrion,true")
+        t.picture("lights-lyrion.png")
+        t.js("document.querySelector('[data-opt=combined] [data-value=rainbow]').click()")
+        check("not from the cover: nothing about covers", t.js(own), "combined")
+        check("nothing wider than the phone: six entries", t.js("document.documentElement.scrollWidth"), 412)
+        t.picture("lights-six.png")
+        time.sleep(0.6)
+
+
+        t.send("Emulation.setTouchEmulationEnabled", enabled=True)
+
+        def drag(a, b, hold=0.5):             # a finger holds tile a and takes it to tile b
+            t.js("scrollTo(0, 0)")
+            (x0, y0), (x1, y1) = [json.loads(t.js("JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(%s.getBoundingClientRect()))" % (row % (i, "fx")))) for i in (a, b)]
+            finger("Start", x0, y0)
+            time.sleep(hold)
+            for k in range(1, 9):
+                finger("Move", x0 + (x1 - x0) * k / 8, y0 + (y1 - y0) * k / 8)
+                if k == 5 and b > a and hold:
+                    t.picture("lights-drag.png")
+            finger("End")
+            time.sleep(0.8)
+
+        was = player()["lightsRound"]
+        drag(3, 0, 0)
+        check("a quick swipe over the tiles scrolls, the order stays", (player()["lightsRound"], t.js("scrollY > 20")), (was, True))
+        drag(0, 3)
+        check("held and dragged to the next row", player()["lightsRound"], "sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm,layer-flow/rainbow/near")
+        check("the page did not scroll with it", t.js("scrollY"), 0)
+        drag(5, 0)
+        check("dragged to the front, still the running one", (player()["lightsRound"], t.js(here)),
+              ("layer-flow/rainbow/near,sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm", 0))
+        answers(1)
+        key = "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '%s', bubbles: true }))"
+        t.js(row % (0, "fx") + ".focus(); " + key % "ArrowRight")
+        time.sleep(0.6)
+        check("arrow key: one place on", (player()["lightsRound"][:35], t.js(here)), ("sparkle/album/near,layer-flow/rainb", 1))
+        answers(2)
+        t.js(key % "ArrowLeft")
+        time.sleep(0.6)
+        check("and back, the focus went along", (player()["lightsRound"][:35], t.js(here)), ("layer-flow/rainbow/near,sparkle/alb", 0))
+        answers(1)
+        t.js(row % (1, "fx") + ".click()")
+        time.sleep(0.6)
+        answers(2)
+        t.js("$('out').click()")
+        time.sleep(0.6)
+        check("removed", (player()["lightsRound"], t.js(here)), ("layer-flow/rainbow/near,flow/one,bar/meter,bar/album,bar/warm", 1))
+        answers(2)
+        check("the woofers show the running effect", t.js("[...document.querySelectorAll('.woofer canvas')].map(c => c.dataset.ring).join()"), "flow/one,flow/one")
+        t.js("window.f0 = document.querySelector('.woofer canvas').toDataURL()")
+        time.sleep(0.4)
+        check("the rings move", t.js("f0 !== document.querySelector('.woofer canvas').toDataURL()"), True)
+        same = "(f0 = document.querySelector('%s').toDataURL(), new Promise(ok => setTimeout(() => ok(f0 === document.querySelector('%s').toDataURL()), 500)))"
+        tile, front = same % ("#effects canvas", "#effects canvas"), same % (".woofer canvas", ".woofer canvas")
+        t.js("$('moving').click()")
+        check("switched off: the tiles stand still", (t.js(tile), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
+        check("... the front of the box goes on", t.js(front), False)
+        t.picture("still.png")
+        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+        t.until("document.querySelector('#settings')?.hidden === false")
+        t.until("Object.keys(loops).length > 0")
+        time.sleep(0.2)
+        check("still after opening the page again", (t.js(tile), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
+        lyrion("cassette", "state", "fx:2", "lit:0", player=player()["id"])
+        check("rings dark on the box: the front too, within 3 s", t.until("$('box').classList.contains('off') && $('plays').innerText.includes('Off')", True, 3), True)
+        check("... and stands still", t.js(front), True)
+        t.picture("dark.png")
+        lyrion("cassette", "state", "fx:4", "lit:1", player=player()["id"])
+        check("lit again, with the effect EJECT chose", t.until("!$('box').classList.contains('off') && document.querySelector('.woofer canvas').dataset.ring", "bar/album", 3), "bar/album")
+        answers(2)
+        t.js("$('moving').click()")
+        check("and on again", t.js(tile), False)
+        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+        t.until("document.querySelector('#settings')?.hidden === false")
+        check("opens with the last tab", t.js(vis), "lights")
+        t.js(tap % ("lightsBright", "20") + ";" + tap % ("lightsMove", "lively") + ";" + tap % ("lightsSpeed", "quick"))
+        time.sleep(1)
+        p = player()
+        check("the rings are asked for by version, not from an older one in the browser", t.js("[...document.querySelectorAll('[id^=loops-]')].every(s => /[.]js[?]v=[0-9]+[.][0-9]+[.]./.test(s.src))"), True)
+        check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 29), 29)
+        check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
+        t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")
+        time.sleep(2)
+        p = player()
+        check("lights back to standard", [str(p[k]) for k in ("lightsRound", "lightsBright", "lightsMove", "lightsSpeed")], [STD, "10", "normal", "normal"])
 
     t.send("Emulation.setTouchEmulationEnabled", enabled=True)
-    was = player()["lightsRound"]
-    drag(3, 0, 0)
-    check("a quick swipe over the tiles scrolls, the order stays", (player()["lightsRound"], t.js("scrollY > 20")), (was, True))
-    drag(0, 3)
-    check("held and dragged to the next row", player()["lightsRound"], "sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm,layer-flow/rainbow/near")
-    check("the page did not scroll with it", t.js("scrollY"), 0)
-    drag(5, 0)
-    check("dragged to the front, still the running one", (player()["lightsRound"], t.js(here)),
-          ("layer-flow/rainbow/near,sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm", 0))
-    answers(1)
-    key = "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '%s', bubbles: true }))"
-    t.js(row % (0, "fx") + ".focus(); " + key % "ArrowRight")
-    time.sleep(0.6)
-    check("arrow key: one place on", (player()["lightsRound"][:35], t.js(here)), ("sparkle/album/near,layer-flow/rainb", 1))
-    answers(2)
-    t.js(key % "ArrowLeft")
-    time.sleep(0.6)
-    check("and back, the focus went along", (player()["lightsRound"][:35], t.js(here)), ("layer-flow/rainbow/near,sparkle/alb", 0))
-    answers(1)
-    t.js(row % (1, "fx") + ".click()")
-    time.sleep(0.6)
-    answers(2)
-    t.js("$('out').click()")
-    time.sleep(0.6)
-    check("removed", (player()["lightsRound"], t.js(here)), ("layer-flow/rainbow/near,flow/one,bar/meter,bar/album,bar/warm", 1))
-    answers(2)
-    check("the woofers show the running effect", t.js("[...document.querySelectorAll('.woofer canvas')].map(c => c.dataset.ring).join()"), "flow/one,flow/one")
-    t.js("window.f0 = document.querySelector('.woofer canvas').toDataURL()")
-    time.sleep(0.4)
-    check("the rings move", t.js("f0 !== document.querySelector('.woofer canvas').toDataURL()"), True)
-    same = "(f0 = document.querySelector('%s').toDataURL(), new Promise(ok => setTimeout(() => ok(f0 === document.querySelector('%s').toDataURL()), 500)))"
-    tile, front = same % ("#effects canvas", "#effects canvas"), same % (".woofer canvas", ".woofer canvas")
-    t.js("$('moving').click()")
-    check("switched off: the tiles stand still", (t.js(tile), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
-    check("... the front of the box goes on", t.js(front), False)
-    t.picture("still.png")
-    t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
-    t.until("document.querySelector('#settings')?.hidden === false")
-    t.until("Object.keys(loops).length > 0")
-    time.sleep(0.2)
-    check("still after opening the page again", (t.js(tile), t.js("$('moving').getAttribute('aria-checked')")), (True, "false"))
-    lyrion("cassette", "state", "fx:2", "lit:0", player=player()["id"])
-    check("rings dark on the box: the front too, within 3 s", t.until("$('box').classList.contains('off') && $('plays').innerText.includes('Off')", True, 3), True)
-    check("... and stands still", t.js(front), True)
-    t.picture("dark.png")
-    lyrion("cassette", "state", "fx:4", "lit:1", player=player()["id"])
-    check("lit again, with the effect EJECT chose", t.until("!$('box').classList.contains('off') && document.querySelector('.woofer canvas').dataset.ring", "bar/album", 3), "bar/album")
-    answers(2)
-    t.js("$('moving').click()")
-    check("and on again", t.js(tile), False)
-    t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
-    t.until("document.querySelector('#settings')?.hidden === false")
-    check("opens with the last tab", t.js(vis), "lights")
-    t.js(tap % ("lightsBright", "20") + ";" + tap % ("lightsMove", "lively") + ";" + tap % ("lightsSpeed", "quick"))
-    time.sleep(1)
-    p = player()
-    check("the rings are asked for by version, not from an older one in the browser", t.js("[...document.querySelectorAll('[id^=loops-]')].every(s => /[.]js[?]v=[0-9]+[.][0-9]+[.]./.test(s.src))"), True)
-    check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 29), 29)
-    check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
-    t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")
-    time.sleep(2)
-    p = player()
-    check("lights back to standard", [str(p[k]) for k in ("lightsRound", "lightsBright", "lightsMove", "lightsSpeed")], [STD, "10", "normal", "normal"])
+    if PART in ("all", "rest"):
+        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+        t.until("document.querySelector('#settings')?.hidden === false")
+        t.js("$('tab-lights').click()")
+        t.until("Object.keys(loops).length > 0")
+        # the cover's colours
+        me = player()["id"]
+        lit = "(() => { paint(true); const c = document.querySelector('%s'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) for (let k = 0; k < 3; k++) s[k] += d[i + k]; return s.indexOf(Math.max(...s)) })()"
+        tile1 = "#effects li:first-child canvas"
+        for cover, want in (("0,60,255,0,60,255", 2), ("0,200,0,0,200,0", 1), ("255,0,0,255,0,0", 0)):
+            lyrion("cassette", "state", "fx:1", "lit:1", "cover:" + cover, player=me)
+            check("the rings take the cover's colours, " + cover, (t.until("coloursOf", cover, 4), t.js(lit % tile1), t.js(lit % ".woofer canvas")), (cover, want, want))
+        lyrion("cassette", "state", "fx:1", "lit:1", "cover:255,130,0,0,195,255", player=me)
+        t.until("coloursOf", "255,130,0,0,195,255", 4)
+        t.picture("cover-colours.png")
+        near = [((255, 130, 0), (255, 162, 64)), ((0, 173, 255), (64, 194, 255)), ((255, 130, 0), (0, 195, 255)), ((88, 158, 129), (88, 158, 129))]
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "BoomBox/tools/pico"))
+        from lights_pc import load as pico
+        check("the neighbouring colour as on the Pico", [t.js("neighbour(%s, %s)" % (list(a), list(b))) for a, b in near], [list(pico()["near_colour"](a, b)) for a, b in near])
+        lyrion("cassette", "state", "fx:1", "lit:1", player=me)
+        check("none known: the examples", t.until("coloursOf", "", 4), "")
 
-    # the cover's colours
-    me = player()["id"]
-    lit = "(() => { paint(true); const c = document.querySelector('%s'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) for (let k = 0; k < 3; k++) s[k] += d[i + k]; return s.indexOf(Math.max(...s)) })()"
-    tile1 = "#effects li:first-child canvas"
-    for cover, want in (("0,60,255,0,60,255", 2), ("0,200,0,0,200,0", 1), ("255,0,0,255,0,0", 0)):
-        lyrion("cassette", "state", "fx:1", "lit:1", "cover:" + cover, player=me)
-        check("the rings take the cover's colours, " + cover, (t.until("coloursOf", cover, 4), t.js(lit % tile1), t.js(lit % ".woofer canvas")), (cover, want, want))
-    lyrion("cassette", "state", "fx:1", "lit:1", "cover:255,130,0,0,195,255", player=me)
-    t.until("coloursOf", "255,130,0,0,195,255", 4)
-    t.picture("cover-colours.png")
-    near = [((255, 130, 0), (255, 162, 64)), ((0, 173, 255), (64, 194, 255)), ((255, 130, 0), (0, 195, 255)), ((88, 158, 129), (88, 158, 129))]
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "BoomBox/tools/pico"))
-    from lights_pc import load as pico
-    check("the neighbouring colour as on the Pico", [t.js("neighbour(%s, %s)" % (list(a), list(b))) for a, b in near], [list(pico()["near_colour"](a, b)) for a, b in near])
-    lyrion("cassette", "state", "fx:1", "lit:1", player=me)
-    check("none known: the examples", t.until("coloursOf", "", 4), "")
-
-    # the tempo
-    rate = "(p0 => new Promise(ok => { paint(); const a = played, t = performance.now(); setTimeout(() => { paint(); ok(Math.round((played - a) / (performance.now() - t) * 120)); }, 600); }))()"
-    check("no tempo known: the loops as they are", t.js(rate), 120)
-    for n, want in ((90, 90), (150, 150)):
-        lyrion("cassette", "state", "fx:1", "lit:1", f"tempo:{n}", player=me)
-        t.until("tempo", want, 4)
+        # the tempo
+        rate = "(p0 => new Promise(ok => { paint(); const a = played, t = performance.now(); setTimeout(() => { paint(); ok(Math.round((played - a) / (performance.now() - t) * 120)); }, 600); }))()"
         got = t.js(rate)
-        check(f"the rings run at {n} beats a minute", abs(got - want) <= 2, True)
-    lyrion("cassette", "state", "fx:1", "lit:1", player=me)
-    time.sleep(2.5)
-    check("not known any more: goes on as it was", t.js("tempo"), 150)
+        check(f"no tempo known: the loops as they are ({got})", abs(got - 120) <= 2, True)
+        for n, want in ((90, 90), (150, 150)):
+            lyrion("cassette", "state", "fx:1", "lit:1", f"tempo:{n}", player=me)
+            t.until("tempo", want, 4)
+            got = t.js(rate)
+            check(f"the rings run at {n} beats a minute", abs(got - want) <= 2, True)
+        lyrion("cassette", "state", "fx:1", "lit:1", player=me)
+        time.sleep(2.5)
+        check("not known any more: goes on as it was", t.js("tempo"), 150)
 
-    # the counter
-    says = "drums.map(d => d.getAttribute('aria-valuetext')).join('') + ' ' + $('countSays').textContent.slice(0, 12)"
-    t.js("$('tab-counter').click()")
-    check("tab: counter", t.js(vis), "counter")
-    check("nothing heard from it yet", (t.js(says), t.js("$('countSet').disabled")), ("\u2013\u2013\u2013 The counter ", True))
-    for state, want in (("7", "007 This is wher"), ("12 moving", "012 Turning to t"), ("12 part", "012 Stopped betw"), ("12 lost", "012 The box was ")):
-        lyrion("cassette", "state", "fx:1", "lit:1", "count:" + state, player=me)
-        check("counter " + state, t.until(says, want, 4), want)
-    t.picture("counter-lost.png")
-    lyrion("cassette", "state", "fx:1", "lit:1", "count:12", player=me)
-    t.until(says, "012 This is wher", 4)
-    where = "JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(drums[%d].getBoundingClientRect()))"
-    number = "drums.map(d => d.getAttribute('aria-valuenow')).join('')"
+        # the counter
+        says = "drums.map(d => d.getAttribute('aria-valuetext')).join('') + ' ' + $('countSays').textContent.slice(0, 12)"
+        t.js("$('tab-counter').click()")
+        check("tab: counter", t.js(vis), "counter")
+        check("nothing heard from it yet", (t.js(says), t.js("$('countSet').disabled")), ("\u2013\u2013\u2013 The counter ", True))
+        for state, want in (("7", "007 This is wher"), ("12 moving", "012 Turning to t"), ("12 part", "012 Stopped betw"), ("12 lost", "012 The box was ")):
+            lyrion("cassette", "state", "fx:1", "lit:1", "count:" + state, player=me)
+            check("counter " + state, t.until(says, want, 4), want)
+        t.picture("counter-lost.png")
+        lyrion("cassette", "state", "fx:1", "lit:1", "count:12", player=me)
+        t.until(says, "012 This is wher", 4)
+        where = "JSON.stringify((r => [r.x + r.width / 2, r.y + r.height / 2])(drums[%d].getBoundingClientRect()))"
+        number = "drums.map(d => d.getAttribute('aria-valuenow')).join('')"
 
-    def slide(i, digits):                 # a finger pulls drum i; up: higher digits
-        x, y = json.loads(t.js(where % i))
-        finger("Start", x, y)
-        for k in range(1, 9):
-            finger("Move", x, y - digits * 50.6 * k / 8)
-        finger("End")
+        def slide(i, digits):                 # a finger pulls drum i; up: higher digits
+            x, y = json.loads(t.js(where % i))
+            finger("Start", x, y)
+            for k in range(1, 9):
+                finger("Move", x, y - digits * 50.6 * k / 8)
+            finger("End")
 
-    before = lyrion("cassette", "settings", player=me).get("setcount")      # test_chain.sh ordered one
-    check("nothing to set before a digit is turned", t.js("$('countSet').disabled && $('countNot').hidden"), True)
-    slide(2, 3)
-    check("finger pulls up 3 digits", (t.js(number), t.js(says)), ("015", "015 Not set yet."))
-    slide(1, -2)
-    check("pulls down 2: over the 0", t.js(number), "095")
-    check("the page did not scroll with it", t.js("scrollY"), 0)
-    time.sleep(2.5)
-    check("stays while the page asks for the state", t.js(number), "095")
-    t.picture("counter.png")
-    t.js("$('countNot').click()")
-    check("cancel: the box's number again", t.js(says), "012 This is wher")
-    x, y = json.loads(t.js(where % 2))
-    for dy in (100, 100, 100, 100, -100):
-        t.send("Input.dispatchMouseEvent", type="mouseWheel", x=x, y=y, deltaX=0, deltaY=dy)
-    check("mouse wheel: 4 on, 1 back", t.until(number, "015", 2), "015")
-    t.js("drums[0].focus()")
-    for key in ("3", "ArrowUp", "ArrowRight", "7"):
-        t.send("Input.dispatchKeyEvent", type="keyDown", key=key, text=key if len(key) == 1 else "")
-        t.send("Input.dispatchKeyEvent", type="keyUp", key=key)
-    check("keys: typed, or up and down", (t.js(number), t.js("document.activeElement.id")), ("327", "countSet"))
-    check("nothing sent so far", lyrion("cassette", "settings", player=me).get("setcount"), before)
-    t.js("$('countNot').click(); turn(drums[2], 3); $('countSet').click()")
-    check("set: shown at once", t.js(says)[:3], "015")
-    time.sleep(0.6)
-    check("... and ordered", lyrion("cassette", "settings", player=me).get("setcount", " ").split()[1:], ["15"])
-    t.js("document.querySelector('[data-name=counterRadio] [data-value=minutes]').click()")
-    time.sleep(0.6)
-    check("minutes on a station", player()["counterRadio"], "minutes")
-    check("nothing wider than the phone: counter", t.js("document.documentElement.scrollWidth"), 412)
-    t.js("$('tab-counter').focus(); $('tab-counter').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))")
-    check("arrow keys go round the three tabs", t.js(vis), "cassette")
-    lyrion("cassette", "set", "player:" + me, "name:counterRadio", "value:zero")
-    lyrion("cassette", "state", "fx:1", "lit:1", player=me)
+        before = lyrion("cassette", "settings", player=me).get("setcount")      # test_chain.sh ordered one
+        check("nothing to set before a digit is turned", t.js("$('countSet').disabled && $('countNot').hidden"), True)
+        slide(2, 3)
+        check("finger pulls up 3 digits", (t.js(number), t.js(says)), ("015", "015 Not set yet."))
+        slide(1, -2)
+        check("pulls down 2: over the 0", t.js(number), "095")
+        check("the page did not scroll with it", t.js("scrollY"), 0)
+        time.sleep(2.5)
+        check("stays while the page asks for the state", t.js(number), "095")
+        t.picture("counter.png")
+        t.js("$('countNot').click()")
+        check("cancel: the box's number again", t.js(says), "012 This is wher")
+        x, y = json.loads(t.js(where % 2))
+        for dy in (100, 100, 100, 100, -100):
+            t.send("Input.dispatchMouseEvent", type="mouseWheel", x=x, y=y, deltaX=0, deltaY=dy)
+        check("mouse wheel: 4 on, 1 back", t.until(number, "015", 2), "015")
+        t.js("drums[0].focus()")
+        for key in ("3", "ArrowUp", "ArrowRight", "7"):
+            t.send("Input.dispatchKeyEvent", type="keyDown", key=key, text=key if len(key) == 1 else "")
+            t.send("Input.dispatchKeyEvent", type="keyUp", key=key)
+        check("keys: typed, or up and down", (t.js(number), t.js("document.activeElement.id")), ("327", "countSet"))
+        check("nothing sent so far", lyrion("cassette", "settings", player=me).get("setcount"), before)
+        t.js("$('countNot').click(); turn(drums[2], 3); $('countSet').click()")
+        check("set: shown at once", t.js(says)[:3], "015")
+        time.sleep(0.6)
+        check("... and ordered", lyrion("cassette", "settings", player=me).get("setcount", " ").split()[1:], ["15"])
+        t.js("document.querySelector('[data-name=counterRadio] [data-value=minutes]').click()")
+        time.sleep(0.6)
+        check("minutes on a station", player()["counterRadio"], "minutes")
+        check("nothing wider than the phone: counter", t.js("document.documentElement.scrollWidth"), 412)
+        t.js("$('tab-counter').focus(); $('tab-counter').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))")
+        check("arrow keys: on to the beat", t.js(vis), "beat")
 
-    lyrion("cassette", "set", "player:" + player()["id"], "name:font", "value:kalam")
-    check("a change made elsewhere shows within 6 s", t.until(on % "font", "kalam", 7), "kalam")
-    t.js("window.fetch = () => Promise.reject(new Error('gone'))")
-    t.js(tap % ("font", "caveat"))
-    t.until("!$('note').hidden")
-    check("server gone: a note", t.js("!$('noserver').hidden || !$('notsaved').hidden"), True)
-    t.send("Page.navigate", url=BASE + "/plugins/Cassette/settings/player.html?playerid=" + player()["id"])
-    t.until("document.readyState", "complete")
-    check("entry in the player settings", t.until("document.getElementById('cassettePage')?.contentDocument?.getElementById('settings')?.hidden", False), False)
-    inner = "document.getElementById('cassettePage').contentDocument.querySelector('%s')"
-    check("the front of the box there too, without a second name", (t.js((inner % "#box") + ".offsetHeight > 80"), t.js((inner % "#top") + ".offsetHeight")), (True, 0))
-    check("... in line with the settings below", t.js((inner % "#hero") + ".getBoundingClientRect().left === " + (inner % "#tabs") + ".getBoundingClientRect().left"), True)
-    check("the frame is as high as its content", t.js("(f => f.offsetHeight >= f.contentDocument.documentElement.scrollHeight)(document.getElementById('cassettePage'))"), True)
-    t.picture("in-settings.png")
-    check("no script errors", t.errors, [])
+    if PART in ("all", "beat"):
+        lyrion("pref", "language", "EN")          # an earlier run may have left German
+        # the beat of the playing song
+        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+        t.until("document.querySelector('#settings')?.hidden === false")
+        lyrion("playlist", "clear", player=me)
+        t.js("$('tab-beat').click()")
+        beat = "[$('song').innerText.replace(/\\n/g, ' / '), [...$('fixes').children].filter(b => b.offsetParent).map(b => b.dataset.value).join(), $('fixes').querySelector('[aria-checked=true]').dataset.value].join(' | ')"
+        fix = "document.querySelector('#fixes [data-value=\"%s\"]').click()"
+        check("no song", t.until("$('beatSays').textContent", "No song is playing.", 4), "No song is playing.")
+        fact = "document.querySelector('[data-fact=%s] dd').textContent"
+        urls = []
+        for name in ("One", "Two", "Three"):
+            f = pathlib.Path(tempfile.gettempdir()) / f"cassette-page-{name}.wav"
+            with wave.open(str(f), "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(bytes(16000 * 60))
+            urls.append(f.as_uri())
+        lyrion("cassette", "setbeats", "url:" + urls[0], "src:madmom", "beats:500" + " 400" * 40, "bar:" + "1234" * 10 + "1")
+        lyrion("cassette", "setbeats", "url:" + urls[1], "src:librosa", "beats:500" + " 600" * 40)
+
+        def play(url):
+            lyrion("playlist", "play", url, player=me)
+            t.until("song?.url", url, 6)
+
+        play(urls[0])
+        check("madmom's song: all corrections", t.js(beat).split(" | ")[1:], ["none,half,double,3,shift", "none"])
+        check("its title", "One" in t.js("$('song').innerText"), True)
+        check("no artist known: nothing said about one", t.js("$('song').lastChild.textContent"), "")
+        check("its details", (t.js(fact % "tempo"), t.js(fact % "ones"), t.js(fact % "src"), t.js(fact % "stored").startswith("41 beats, ")), ("150 beats a minute", "from the scan", "madmom scan: beats and bars", True))
+        lyrion("pause", "1", player=me)
+        check("paused", t.until(fact % "by", "no music is playing", 5), "no music is playing")
+        lyrion("pause", "0", player=me)
+        for by, want in (("wait", "waiting to line up with the stored beats"), ("dropped", "the box's own beat: it hears another tempo"), ("stored", "follow the stored beats")):
+            lyrion("cassette", "state", "fx:2", "lit:1", "beats:" + by, player=me)
+            check("lights now: " + by, t.until(fact % "by", want, 5), want)
+        t.picture("beat.png")
+        t.js(fix % "half")
+        check("half: shown at once", (t.js("$('fixes').querySelector('[aria-checked=true]').dataset.value"), t.js(fact % "tempo")), ("half", "75 beats a minute (found: 150)"))
+        time.sleep(0.7)
+        check("... and stored", lyrion("cassette", "beats", "url:" + urls[0]).get("fix"), "half")
+        t.js(fix % "3" + ";" + fix % "shift")
+        time.sleep(0.8)
+        check("two quick taps: the last one counts", lyrion("cassette", "beats", "url:" + urls[0]).get("fix"), "shift")
+        time.sleep(2.5)
+        check("stays when the page asks again", t.js(beat).split(" | ")[2], "shift")
+        t.js(fix % "none")
+        time.sleep(0.7)
+        check("back to as found", lyrion("cassette", "beats", "url:" + urls[0]).get("fix"), None)
+        play(urls[1])
+        check("librosa's song: only the tempo", t.js(beat).split(" | ")[1:], ["none,half,double", "none"])
+        check("... and says that 1 and 3 are a guess", t.js(fact % "ones"), "guessed by the box")
+        t.picture("beat-librosa.png")
+        t.js("$('fixes').children[2].focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))")
+        time.sleep(0.7)
+        check("arrow keys skip the hidden ones", lyrion("cassette", "beats", "url:" + urls[1]).get("fix"), None)
+        play(urls[2])
+        check("a song without beats: nothing to correct", t.js("$('fixes').hidden && $('beatSays').textContent.slice(0, 19)"), "No beats are stored")
+        check("... only what the lights do", t.js("[...$('beatFacts').children].filter(d => d.offsetParent).map(d => d.dataset.fact).join()"), "by")
+        check("... by the box's own beat, whatever the song before had", t.js(fact % "by"), "the box's own beat")
+        t.picture("beat-none.png")
+        lyrion("cassette", "setfix", "url:" + urls[0], "fix:half")
+        lyrion("cassette", "state", "fx:2", "lit:1", "beats:wait", player=me)
+        lyrion("playlist", "play", urls[0], player=me)
+        lyrion("pref", "language", "DE")
+        t.send("Emulation.setDeviceMetricsOverride", width=360, height=900, deviceScaleFactor=2, mobile=True)
+        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+        t.until("document.querySelector('#settings')?.hidden === false")
+        check("in German, on a narrow phone", (t.until("song?.url", urls[0], 6), t.js("document.documentElement.scrollWidth")), (urls[0], 360))
+        t.until(fact % "by", "warten noch auf die gespeicherten Schläge", 5)
+        t.picture("beat-DE.png")
+        lyrion("pref", "language", "EN")
+        lyrion("playlist", "clear", player=me)
+        play_ = t.until("song?.url === undefined", True, 5)
+        check("queue emptied", play_, True)
+        for url in urls:
+            pathlib.Path(urllib.request.url2pathname(url[7:])).unlink()
+        t.js("$('tab-beat').focus(); $('tab-beat').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))")
+        check("arrow keys go round the four tabs", t.js(vis), "cassette")
+    if PART in ("all", "rest"):
+        lyrion("cassette", "set", "player:" + me, "name:counterRadio", "value:zero")
+        lyrion("cassette", "state", "fx:1", "lit:1", player=me)
+
+        lyrion("cassette", "set", "player:" + player()["id"], "name:font", "value:kalam")
+        check("a change made elsewhere shows within 6 s", t.until(on % "font", "kalam", 7), "kalam")
+        t.js("window.fetch = () => Promise.reject(new Error('gone'))")
+        t.js(tap % ("font", "caveat"))
+        t.until("!$('note').hidden")
+        check("server gone: a note", t.js("!$('noserver').hidden || !$('notsaved').hidden"), True)
+        t.send("Page.navigate", url=BASE + "/plugins/Cassette/settings/player.html?playerid=" + player()["id"])
+        t.until("document.readyState", "complete")
+        check("entry in the player settings", t.until("document.getElementById('cassettePage')?.contentDocument?.getElementById('settings')?.hidden", False), False)
+        inner = "document.getElementById('cassettePage').contentDocument.querySelector('%s')"
+        check("the front of the box there too, without a second name", (t.js((inner % "#box") + ".offsetHeight > 80"), t.js((inner % "#top") + ".offsetHeight")), (True, 0))
+        check("... in line with the settings below", t.js((inner % "#hero") + ".getBoundingClientRect().left === " + (inner % "#tabs") + ".getBoundingClientRect().left"), True)
+        check("the frame is as high as its content", t.js("(f => f.offsetHeight >= f.contentDocument.documentElement.scrollHeight)(document.getElementById('cassettePage'))"), True)
+        t.picture("in-settings.png")
+        check("no script errors", t.errors, [])
 finally:
     chrome.terminate()
     chrome.wait()

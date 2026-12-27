@@ -9,7 +9,9 @@
 # The command runs inside, with Lyrion at http://127.0.0.1:9000
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-W="$ROOT/work/test-server"
+INSTANCE=${INSTANCE:-0}      # 1, 2: another one beside it, at port 9011, 9012
+W="$ROOT/work/test-server"; [ "$INSTANCE" = 0 ] || W="$W-$INSTANCE"
+export INSTANCE
 mkdir -p "$W/prefs" "$W/log" "$W/cache/InstalledPlugins/Plugins"
 rm -f "$W/prefs/plugin/cassette.prefs" "$W/prefs/plugin/cassettespots.prefs" "$W"/prefs/cassette-beats.db*   # every run starts without settings
 ln -sfn "$ROOT/Cassette" "$W/cache/InstalledPlugins/Plugins/Cassette"
@@ -17,7 +19,7 @@ MATERIAL=/var/lib/squeezeboxserver/cache/InstalledPlugins/Plugins/MaterialSkin
 [ ! -d $MATERIAL ] || ln -sfn $MATERIAL "$W/cache/InstalledPlugins/Plugins/MaterialSkin"   # the menu entry
 export W
 [ $# -gt 0 ] || set -- sleep infinity
-python3 "$ROOT/tools/relay.py" tcp 9010 unix "$W/http.sock" & RELAY=$!
+python3 "$ROOT/tools/relay.py" tcp $((9010 + INSTANCE)) unix "$W/http.sock" & RELAY=$!
 trap 'kill $RELAY 2>/dev/null || true' EXIT INT TERM
 unshare -Urn --kill-child --pid --fork sh -c '
 	ip link set lo up

@@ -397,3 +397,183 @@ PLUGIN_CASSETTE_COUNT_CANCEL
 	DE	Abbrechen
 	EN	Cancel
 	NL	Annuleren
+
+PLUGIN_CASSETTE_BEAT
+	DE	Takt
+	EN	Beat
+	NL	Beat
+
+PLUGIN_CASSETTE_BEAT_SONG
+	DE	Dieses Stück
+	EN	This song
+	NL	Dit nummer
+
+PLUGIN_CASSETTE_FIX_NONE
+	DE	Wie erkannt
+	EN	As found
+	NL	Zoals gevonden
+
+PLUGIN_CASSETTE_FIX_NONE_WHEN
+	DE	ohne Korrektur
+	EN	no correction
+	NL	geen correctie
+
+PLUGIN_CASSETTE_FIX_HALF
+	DE	Halb
+	EN	Half
+	NL	Half
+
+PLUGIN_CASSETTE_FIX_HALF_WHEN
+	DE	blinkt zu schnell
+	EN	flashes too fast
+	NL	flitst te snel
+
+PLUGIN_CASSETTE_FIX_DOUBLE
+	DE	Doppelt
+	EN	Double
+	NL	Dubbel
+
+PLUGIN_CASSETTE_FIX_DOUBLE_WHEN
+	DE	blinkt zu langsam
+	EN	flashes too slowly
+	NL	flitst te langzaam
+
+PLUGIN_CASSETTE_FIX_3
+	DE	3 Schläge im Takt
+	EN	3 beats a bar
+	NL	3 tellen per maat
+
+PLUGIN_CASSETTE_FIX_3_WHEN
+	DE	für Stücke im 3/4-Takt
+	EN	for songs in 3/4 time
+	NL	voor nummers in 3/4
+
+PLUGIN_CASSETTE_FIX_SHIFT
+	DE	Einen Schlag weiter
+	EN	One beat on
+	NL	Eén tel verder
+
+PLUGIN_CASSETTE_FIX_SHIFT_WHEN
+	DE	1 und 3 liegen auf 2 und 4
+	EN	1 and 3 are on 2 and 4
+	NL	1 en 3 vallen op 2 en 4
+
+PLUGIN_CASSETTE_BEAT_HINT
+	DE	Gilt nur für dieses Stück, bei jedem Abspielen. Die Lichter folgen nach wenigen Sekunden.
+	EN	For this song only, every time it plays. The lights follow after a few seconds.
+	NL	Alleen voor dit nummer, elke keer dat het speelt. De lampjes volgen na een paar seconden.
+
+PLUGIN_CASSETTE_BEAT_NONE
+	DE	Zu diesem Stück sind keine Schläge gespeichert. Das Gerät findet den Takt selbst, zu korrigieren gibt es nichts.
+	EN	No beats are stored for this song. The box finds the beat by itself; there is nothing to correct.
+	NL	Voor dit nummer zijn geen tellen opgeslagen. Het apparaat vindt de beat zelf; er valt niets te corrigeren.
+
+PLUGIN_CASSETTE_BEAT_IDLE
+	DE	Gerade ist kein Stück an der Reihe.
+	EN	No song is playing.
+	NL	Er speelt geen nummer.
+
+PLUGIN_CASSETTE_BEAT_MORE
+	DE	Genauer
+	EN	Details
+	NL	Details
+
+PLUGIN_CASSETTE_BEAT_BY
+	DE	Lichter jetzt
+	EN	Lights now
+	NL	Lampjes nu
+
+PLUGIN_CASSETTE_BEAT_TEMPO
+	DE	Tempo
+	EN	Tempo
+	NL	Tempo
+
+PLUGIN_CASSETTE_BEAT_ONES
+	DE	Schläge 1 und 3
+	EN	Beats 1 and 3
+	NL	Tel 1 en 3
+
+PLUGIN_CASSETTE_BEAT_SRC
+	DE	Quelle
+	EN	Source
+	NL	Bron
+
+PLUGIN_CASSETTE_BEAT_STORED
+	DE	Gespeichert
+	EN	Stored
+	NL	Opgeslagen
+
+PLUGIN_CASSETTE_BEAT_MADMOM
+	DE	madmom-Scan: Schläge und Takte
+	EN	madmom scan: beats and bars
+	NL	madmom-scan: tellen en maten
+
+PLUGIN_CASSETTE_BEAT_LIBROSA
+	DE	librosa-Scan: nur Schläge, gröber
+	EN	librosa scan: beats only, rougher
+	NL	librosa-scan: alleen tellen, grover
+
+PLUGIN_CASSETTE_BEAT_BPM
+	DE	%1 Schläge pro Minute
+	EN	%1 beats a minute
+	NL	%1 tellen per minuut
+
+PLUGIN_CASSETTE_BEAT_WAS
+	DE	(erkannt: %1)
+	EN	(found: %1)
+	NL	(gevonden: %1)
+
+PLUGIN_CASSETTE_BEAT_COUNT
+	DE	%1 Schläge, %2
+	EN	%1 beats, %2
+	NL	%1 tellen, %2
+
+PLUGIN_CASSETTE_BEAT_KNOWN
+	DE	aus dem Scan
+	EN	from the scan
+	NL	uit de scan
+
+PLUGIN_CASSETTE_BEAT_GUESS
+	DE	vom Gerät geschätzt
+	EN	guessed by the box
+	NL	geschat door het apparaat
+
+PLUGIN_CASSETTE_BEAT_FIXED
+	DE	von dir korrigiert
+	EN	corrected by you
+	NL	door jou gecorrigeerd
+
+PLUGIN_CASSETTE_BEAT_BY_STORED
+	DE	folgen den gespeicherten Schlägen
+	EN	follow the stored beats
+	NL	volgen de opgeslagen tellen
+
+PLUGIN_CASSETTE_BEAT_BY_WAIT
+	DE	warten noch auf die gespeicherten Schläge
+	EN	waiting to line up with the stored beats
+	NL	wachten nog op de opgeslagen tellen
+
+PLUGIN_CASSETTE_BEAT_BY_DROPPED
+	DE	eigener Takt des Geräts: es hört ein anderes Tempo
+	EN	the box's own beat: it hears another tempo
+	NL	eigen beat van het apparaat: het hoort een ander tempo
+
+PLUGIN_CASSETTE_BEAT_BY_OWN
+	DE	eigener Takt des Geräts
+	EN	the box's own beat
+	NL	eigen beat van het apparaat
+
+PLUGIN_CASSETTE_BEAT_BY_PAUSED
+	DE	es läuft keine Musik
+	EN	no music is playing
+	NL	er speelt geen muziek
+
+PLUGIN_CASSETTE_BEAT_BY_OFF
+	DE	das Gerät ist aus
+	EN	the box is off
+	NL	het apparaat staat uit
+
+PLUGIN_CASSETTE_BEAT_BY_UNKNOWN
+	DE	noch nicht gemeldet
+	EN	not reported yet
+	NL	nog niet gemeld

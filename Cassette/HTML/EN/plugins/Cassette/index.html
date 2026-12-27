@@ -105,6 +105,19 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 #tools button { font-size:16px; color:var(--text) }
 #tools button:disabled { opacity:.35; cursor:default }
 #tools #out { color:var(--warn) }
+/* the beat of the song that plays */
+#song { margin:0 0 12px }
+#song b { display:block; font-size:18px; font-weight:600 }
+#song span { color:var(--soft) }
+#fixes { grid-template-columns:repeat(6, 1fr) }
+#fixes .pick { grid-column:span 2; justify-content:flex-start; padding:9px 6px }
+#fixes .pick:nth-child(n+4) { grid-column:span 3 }
+#fixes small { margin-top:3px }
+#beatFacts { margin:0; padding:2px 14px; background:var(--card); border-radius:14px }
+#beatFacts div { display:grid; grid-template-columns:7.5em 1fr; gap:12px; padding:10px 0; line-height:1.3 }
+#beatFacts div + div { border-top:1px solid var(--line) }
+#beatFacts dt { color:var(--soft) }
+#beatFacts dd { margin:0 }
 /* the tape counter */
 #dial { display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px; margin-top:8px }
 #drums { display:flex; gap:5px; padding:8px 9px; background:#0a0a0b; border:1px solid #62666a; border-radius:12px }
@@ -141,7 +154,7 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 	<p id="empty" hidden>[% "PLUGIN_CASSETTE_NONE" | string %]</p>
 
 	<div id="settings" hidden>
-	<div id="tabs" role="tablist"><button role="tab" id="tab-cassette" aria-controls="cassette" data-tab="cassette">[% "PLUGIN_CASSETTE_NAME" | string %]</button><button role="tab" id="tab-lights" aria-controls="lights" data-tab="lights">[% "PLUGIN_CASSETTE_LIGHTS" | string %]</button><button role="tab" id="tab-counter" aria-controls="counter" data-tab="counter">[% "PLUGIN_CASSETTE_COUNTER" | string %]</button></div>
+	<div id="tabs" role="tablist"><button role="tab" id="tab-cassette" aria-controls="cassette" data-tab="cassette">[% "PLUGIN_CASSETTE_NAME" | string %]</button><button role="tab" id="tab-lights" aria-controls="lights" data-tab="lights">[% "PLUGIN_CASSETTE_LIGHTS" | string %]</button><button role="tab" id="tab-counter" aria-controls="counter" data-tab="counter">[% "PLUGIN_CASSETTE_COUNTER" | string %]</button><button role="tab" id="tab-beat" aria-controls="beat" data-tab="beat">[% "PLUGIN_CASSETTE_BEAT" | string %]</button></div>
 	<div id="cassette" role="tabpanel" aria-labelledby="tab-cassette">
 	<section>
 		<div class="head"><h2 id="h1">[% "PLUGIN_CASSETTE_ALBUMS" | string %]</h2><button class="std" data-std="albumStyle">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
@@ -291,6 +304,27 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		<p class="hint">[% "PLUGIN_CASSETTE_COUNT_RADIO_HINT" | string %]</p>
 	</section>
 	</div>
+
+	<div id="beat" role="tabpanel" aria-labelledby="tab-beat" hidden>
+	<section>
+		<div class="head"><h2 id="h50">[% "PLUGIN_CASSETTE_BEAT_SONG" | string %]</h2></div>
+		<p id="song"><b></b><span></span></p>
+		<div class="choices" id="fixes" role="radiogroup" aria-labelledby="h50">
+			<button class="pick" role="radio" data-value="none">[% "PLUGIN_CASSETTE_FIX_NONE" | string %]<small>[% "PLUGIN_CASSETTE_FIX_NONE_WHEN" | string %]</small></button>
+			<button class="pick" role="radio" data-value="half">[% "PLUGIN_CASSETTE_FIX_HALF" | string %]<small>[% "PLUGIN_CASSETTE_FIX_HALF_WHEN" | string %]</small></button>
+			<button class="pick" role="radio" data-value="double">[% "PLUGIN_CASSETTE_FIX_DOUBLE" | string %]<small>[% "PLUGIN_CASSETTE_FIX_DOUBLE_WHEN" | string %]</small></button>
+			<button class="pick" role="radio" data-value="3">[% "PLUGIN_CASSETTE_FIX_3" | string %]<small>[% "PLUGIN_CASSETTE_FIX_3_WHEN" | string %]</small></button>
+			<button class="pick" role="radio" data-value="shift">[% "PLUGIN_CASSETTE_FIX_SHIFT" | string %]<small>[% "PLUGIN_CASSETTE_FIX_SHIFT_WHEN" | string %]</small></button>
+		</div>
+		<p class="hint" id="beatSays" role="status"></p>
+		<p class="hint" id="beatHint">[% "PLUGIN_CASSETTE_BEAT_HINT" | string %]</p>
+	</section>
+
+	<section id="beatMore" hidden>
+		<div class="head"><h2>[% "PLUGIN_CASSETTE_BEAT_MORE" | string %]</h2></div>
+		<dl id="beatFacts"><div data-fact="by"><dt>[% "PLUGIN_CASSETTE_BEAT_BY" | string %]</dt><dd></dd></div><div data-fact="tempo"><dt>[% "PLUGIN_CASSETTE_BEAT_TEMPO" | string %]</dt><dd></dd></div><div data-fact="ones"><dt>[% "PLUGIN_CASSETTE_BEAT_ONES" | string %]</dt><dd></dd></div><div data-fact="src"><dt>[% "PLUGIN_CASSETTE_BEAT_SRC" | string %]</dt><dd></dd></div><div data-fact="stored"><dt>[% "PLUGIN_CASSETTE_BEAT_STORED" | string %]</dt><dd></dd></div></dl>
+	</section>
+	</div>
 	</div>
 </main>
 <div id="note" role="alert" hidden><span id="noserver" hidden>[% "PLUGIN_CASSETTE_NOSERVER" | string %]</span><span id="notsaved" hidden>[% "PLUGIN_CASSETTE_NOTSAVED" | string %]</span></div>
@@ -334,6 +368,7 @@ const TEXT = { lyrion: "[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]", album: "[%
 	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
 const COUNTS = { "": "[% "PLUGIN_CASSETTE_COUNT_OK" | string %]", moving: "[% "PLUGIN_CASSETTE_COUNT_MOVING" | string %]", part: "[% "PLUGIN_CASSETTE_COUNT_PART" | string %]", lost: "[% "PLUGIN_CASSETTE_COUNT_LOST" | string %]", none: "[% "PLUGIN_CASSETTE_COUNT_NONE" | string %]", dial: "[% "PLUGIN_CASSETTE_COUNT_DIAL" | string %]" };
 const SPOTS = { all: "[% "PLUGIN_CASSETTE_SPOTS_ALL" | string | replace('"', '&quot;') %]", open: "[% "PLUGIN_CASSETTE_SPOTS_OPEN" | string | replace('"', '&quot;') %]" };
+const BEAT = {none: "[% "PLUGIN_CASSETTE_BEAT_NONE" | string | replace('"', '&quot;') %]", idle: "[% "PLUGIN_CASSETTE_BEAT_IDLE" | string | replace('"', '&quot;') %]", madmom: "[% "PLUGIN_CASSETTE_BEAT_MADMOM" | string | replace('"', '&quot;') %]", librosa: "[% "PLUGIN_CASSETTE_BEAT_LIBROSA" | string | replace('"', '&quot;') %]", bpm: "[% "PLUGIN_CASSETTE_BEAT_BPM" | string | replace('"', '&quot;') %]", was: "[% "PLUGIN_CASSETTE_BEAT_WAS" | string | replace('"', '&quot;') %]", count: "[% "PLUGIN_CASSETTE_BEAT_COUNT" | string | replace('"', '&quot;') %]", known: "[% "PLUGIN_CASSETTE_BEAT_KNOWN" | string | replace('"', '&quot;') %]", guess: "[% "PLUGIN_CASSETTE_BEAT_GUESS" | string | replace('"', '&quot;') %]", fixed: "[% "PLUGIN_CASSETTE_BEAT_FIXED" | string | replace('"', '&quot;') %]", stored: "[% "PLUGIN_CASSETTE_BEAT_BY_STORED" | string | replace('"', '&quot;') %]", wait: "[% "PLUGIN_CASSETTE_BEAT_BY_WAIT" | string | replace('"', '&quot;') %]", dropped: "[% "PLUGIN_CASSETTE_BEAT_BY_DROPPED" | string | replace('"', '&quot;') %]", own: "[% "PLUGIN_CASSETTE_BEAT_BY_OWN" | string | replace('"', '&quot;') %]", paused: "[% "PLUGIN_CASSETTE_BEAT_BY_PAUSED" | string | replace('"', '&quot;') %]", off: "[% "PLUGIN_CASSETTE_BEAT_BY_OFF" | string | replace('"', '&quot;') %]", unknown: "[% "PLUGIN_CASSETTE_BEAT_BY_UNKNOWN" | string | replace('"', '&quot;') %]" };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
 let sends = 0;               // taps so far: an answer asked for before one is old
@@ -387,8 +422,10 @@ function show() {
 	const hasLights = p.applet >= 2;     // older ones do not know the lights
 	$("tabs").hidden = !hasLights;
 	$("tab-counter").hidden = p.applet < 3;                    // nor the counter
+	$("tab-beat").hidden = p.applet < 4;                       // nor corrected beats
 	openTab(hasLights && !$("tab-" + tab).hidden ? tab : "cassette");
 	if (p.applet >= 3) counter(p);
+	beat(p);
 	const dark = !p.connected || String(p.lit) === "0";        // switched off, or its rings are
 	$("box").className = (hasLights ? "" : "plain ") + (dark ? "off" : "");
 	const style = document.querySelector(`[data-name=albumStyle] [data-value="${CSS.escape(p.albumStyle)}"] svg`);
@@ -481,7 +518,7 @@ $("countSet").addEventListener("click", () => {
 
 // The tabs; the last one used opens again on this phone
 let tab = "cassette";
-try { tab = { lights: "lights", counter: "counter" }[localStorage.getItem("cassetteTab")] || "cassette"; } catch (e) { /* storage blocked */ }
+try { tab = { lights: "lights", counter: "counter", beat: "beat" }[localStorage.getItem("cassetteTab")] || "cassette"; } catch (e) { /* storage blocked */ }
 function openTab(name) {
 	for (const b of $("tabs").children) {
 		b.setAttribute("aria-selected", b.dataset.tab === name);
@@ -493,7 +530,56 @@ function chooseTab(name) {
 	tab = name;
 	try { localStorage.setItem("cassetteTab", name); } catch (e) { /* storage blocked */ }
 	openTab(name);
+	if (name === "beat") loadSong();
 }
+
+// The beats of the song that plays, stored before (Beats.pm), and the user's correction.
+// song: the last answer, of is the player it is about
+let song = null;
+function beat(p) {
+	const s = song && song.of === p.id ? song : null, has = !!(s && s.src);
+	$("song").firstChild.textContent = s && s.url ? s.title || s.url : "";
+	$("song").lastChild.textContent = s && s.artist || "";
+	$("fixes").hidden = $("beatHint").hidden = !has;
+	const fix = has && s.fix || "none";
+	for (const b of $("fixes").children) b.hidden = has && !+s.bar && ["3", "shift"].includes(b.dataset.value);   // 1 and 3 are not known
+	check($("fixes"), fix);
+	$("beatSays").textContent = !s ? "" : !s.url ? BEAT.idle : !has ? BEAT.none : "";
+	$("beatSays").hidden = has;
+	$("beatMore").hidden = !(s && s.url);
+	if (!s || !s.url) return;
+	const bpm = Math.round(s.bpm * ({ half: .5, double: 2 }[fix] || 1));
+	const facts = {
+		by: !p.connected ? BEAT.off : !+s.playing ? BEAT.paused : !has ? BEAT.own : BEAT[p.beats] || BEAT.unknown,
+		tempo: has && bpm ? BEAT.bpm.replace("%1", bpm) + (bpm === +s.bpm ? "" : " " + BEAT.was.replace("%1", s.bpm)) : "",
+		ones: !has ? "" : !+s.bar ? BEAT.guess : ["3", "shift"].includes(fix) ? BEAT.fixed : BEAT.known,
+		src: has ? BEAT[s.src] : "",
+		stored: has ? BEAT.count.replace("%1", s.beats).replace("%2", new Date(s.stored * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })) : ""
+	};
+	for (const row of $("beatFacts").children) {
+		row.hidden = !facts[row.dataset.fact];
+		row.lastChild.textContent = facts[row.dataset.fact];
+	}
+}
+async function loadSong() {
+	const p = player(), at = sends;
+	if (!p || p.applet < 4) return;
+	try {
+		const r = await ask(["cassette", "song", "player:" + p.id]);
+		if (sending || at !== sends || p.id !== current) return;
+		song = { ...r, of: p.id };
+		beat(p);
+	} catch (e) { /* load() says so */ }
+}
+$("fixes").addEventListener("click", e => {
+	const b = e.target.closest(".pick"), p = player();
+	if (!b || !p || !song || song.of !== p.id || !song.src || (song.fix || "none") === b.dataset.value) return;
+	song.fix = b.dataset.value;      // shown at once
+	sends++;
+	waiting.set("fix " + song.url, ["cassette", "setfix", "url:" + song.url, "fix:" + b.dataset.value]);     // the song on the page, if the next one began just now
+	beat(p); note();
+	if (!sending) send();
+});
 
 // The entries of the EJECT round, and the settings of the selected one: the one
 // that runs, or the one tapped while the player is off
@@ -833,6 +919,7 @@ async function load() {
 		if (!$("noserver").hidden) note();
 		show();
 		spotCount();
+		if (tab === "beat") loadSong();
 	} catch (e) { note("noserver"); }
 }
 
@@ -878,7 +965,7 @@ document.addEventListener("keydown", e => {
 	}
 	if (!step || !e.target.matches("[role=radio]")) return;
 	e.preventDefault();
-	const all = [...e.target.parentNode.children];
+	const all = [...e.target.parentNode.children].filter(b => !b.hidden);
 	const next = all[(all.indexOf(e.target) + step + all.length) % all.length];
 	next.focus(); next.click();
 });
