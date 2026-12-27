@@ -9,6 +9,7 @@ package Plugins::Cassette::Plugin;
 #       from the applet: the values that are set. applet:N says "this player
 #       has the applet" (N = its version of this interface). With subscribe
 #       the answer comes again after every change. It can also hold
+#       beatfix (a number, new when a song's beats were corrected, see Beats.pm),
 #       fx (which entry of lightsRound runs, as last reported, 0 = none of
 #       them), lit (1: the rings are lit, 0: dark) and show ("NUMBER ENTRY": the last order to show an entry).
 #   PLAYERID cassette state fx:N [lit:0|1]
@@ -33,7 +34,7 @@ package Plugins::Cassette::Plugin;
 #       from the page: covers (albums of the library with a cover, counted by
 #       cover id) and open (those without an entry: new or not checked yet).
 #
-#   cassette beats | setbeats | setfix | beatcount
+#   cassette beats | setbeats | setfix | song | beatcount
 #       song beats for the lights (tempo memory): see Beats.pm.
 #
 # The lights (LED rings) need version 2 of the applet and its Pico.
@@ -94,13 +95,14 @@ use constant ROUND_MAX => 6;
 
 # What the player says of itself, for the page: the running entry, the rings lit or
 # dark, the cover's two colours, the tape counter ("12", "12 part|moving|lost"),
-# the tempo of the music (beats a minute)
+# the tempo of the music (beats a minute), what the lights go by (stored beats, or the box's own)
 my %STATE = (
 	fx    => qr/\A[0-6]\z/,
 	lit   => qr/\A[01]\z/,
 	cover => qr/\A(?:(?:1?\d?\d|2[0-4]\d|25[0-5])(?:,(?!\z)|\z)){6}\z/,
 	count => qr/\A\d{1,3}(?: (?:part|moving|lost))?\z/,
 	tempo => qr/\A(?:[4-9]\d|1\d\d|2[0-4]\d)\z/,
+	beats => qr/\A(?:stored|wait|dropped|own)\z/,
 );
 
 # Per player id, not stored: these, and the last orders to show an entry and to set the counter
@@ -133,6 +135,7 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch( [ 'cassette', 'beats' ],     [ 0, 1, 1, \&Plugins::Cassette::Beats::beatsQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'setbeats' ],  [ 0, 0, 1, \&Plugins::Cassette::Beats::setbeatsCommand ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'setfix' ],    [ 0, 0, 1, \&Plugins::Cassette::Beats::setfixCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'song' ],      [ 0, 1, 1, \&Plugins::Cassette::Beats::songQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'beatcount' ], [ 0, 1, 0, \&Plugins::Cassette::Beats::beatcountQuery ] );
 
 	if (main::WEBUI) {
@@ -217,6 +220,10 @@ sub settingsQuery {
 	$request->addResult( 'show',     $show{$id} )     if $show{$id};
 	$request->addResult( 'setcount', $setcount{$id} ) if $setcount{$id};
 
+	# a song's beats were corrected: the applet asks for them again (whichever player it was)
+	my $fixed = Plugins::Cassette::Beats::fixed();
+	$request->addResult( 'beatfix', $fixed ) if $fixed;
+
 	if ( defined( my $timeout = $request->getParam('subscribe') ) ) {
 		$request->registerAutoExecute( $timeout, \&_settingsFilter );
 	}
@@ -231,6 +238,8 @@ sub _settingsFilter {
 	if ( $request->isCommand( [ ['cassette'], [ 'show', 'count' ] ] ) ) {
 		return ( $request->getParam('player') || '' ) eq ( $self->clientid || '-' ) ? 1 : 0;
 	}
+
+	return 1 if $request->isCommand( [ ['cassette'], ['setfix'] ] );
 
 	return 0 if $request->isNotCommand( [ ['prefset'] ] );
 	return 0 if ( $request->getParam('_namespace') || '' ) ne NAMESPACE;

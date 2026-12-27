@@ -6,7 +6,7 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BOX=${1:-$ROOT/../BoomBox}
 KEEP=${2:-0}
-H="$ROOT/work/squeezeplay"
+H="$ROOT/work/squeezeplay"; [ "${INSTANCE:-0}" = 0 ] || H="$H-$INSTANCE"
 U="$H/.squeezeplay/userpath"
 rm -rf "$H"
 mkdir -p "$U/applets/Cassette/images" "$U/applets/Cassette/fonts" "$U/settings"
@@ -14,6 +14,8 @@ cp "$BOX"/applet/Cassette/*.lua "$BOX/applet/Cassette/strings.txt" "$U/applets/C
 # no Pico here: note the orders that reach the applet
 sed -i 's#^local math, string.*#&\nlocal io = require("io")#' "$U/applets/Cassette/Counter.lua"
 sed -i "s#^function set(n)#&\n\tlocal f = io.open(\"$H/counted\", \"a\"); f:write(n, \"\\\\n\"); f:close()#" "$U/applets/Cassette/Counter.lua"
+sed -i 's#^local ipairs, math, string.*#&\nlocal io = require("io")#' "$U/applets/Cassette/Beats.lua"
+sed -i "s#^function again(player)#&\n\tlocal f = io.open(\"$H/corrected\", \"a\"); f:write(player:getId(), \"\\\\n\"); f:close()#" "$U/applets/Cassette/Beats.lua"
 sed -i "s#^function show(n)#&\n\tlocal f = io.open(\"$H/shown\", \"a\"); f:write(n, \"\\\\n\"); f:close()#" "$U/applets/Cassette/Lights.lua"
 cp "$BOX"/art/tape/*.png "$U/applets/Cassette/images/"
 cp "$BOX"/art/fonts/*.ttf "$U/applets/Cassette/fonts/"
@@ -90,10 +92,19 @@ sleep 1
 check "the counter number reaches the applet, once" "$(cat "$H/counted" 2>/dev/null)" 7
 check "the order reaches the applet, once" "$(cat "$H/shown" 2>/dev/null)" 2
 q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsRound\",\"value:bar/album,sparkle/album/near,flow/one,bar/meter\"]]" > /dev/null
+U1=file:///tmp/cassette-test-song.flac
+q "[\"\",[\"cassette\",\"setfix\",\"url:$U1\",\"fix:half\"]]" > /dev/null
+q "[\"\",[\"cassette\",\"setbeats\",\"url:$U1\",\"src:madmom\",\"beats:500 400 400 400 400\",\"bar:12341\"]]" > /dev/null
+check "a song without beats: nothing corrected" "$(q "[\"$P\",[\"cassette\",\"settings\"]]" | grep -c '"beatfix"')" 0
+q "[\"\",[\"cassette\",\"setfix\",\"url:$U1\",\"fix:shift\"]]" > /dev/null
+sleep 1
+q "[\"$P\",[\"playerpref\",\"plugin.cassette:font\",\"marker\"]]" > /dev/null
+sleep 1
+check "a corrected song reaches the applet, once" "$(cat "$H/corrected" 2>/dev/null)" "$P"
 check "entry among the player settings" \
 	"$(curl -s "http://127.0.0.1:9000/settings/player/basic.html?playerid=$P" | grep -c '"PLUGIN_CASSETTE_NAME"')" 1
 check "its link to the page" "$(curl -s "http://127.0.0.1:9000/plugins/Cassette/settings/player.html?playerid=$P" | grep -c 'plugins/Cassette/index.html?id=')" 1
-sleep "$KEEP"
+n=0; while [ $n -lt "$KEEP" ] && [ ! -e "$H/enough" ]; do sleep 1; n=$((n+1)); done      # "enough": the page test is done
 kill $JIVE; wait $JIVE 2>/dev/null || true
 n=0; while [ "$(field connected)" != 0 ] && [ $n -lt 20 ]; do sleep 0.5; n=$((n+1)); done
 check "switched off: still listed, as off" "$(field connected)" 0

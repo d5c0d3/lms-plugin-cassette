@@ -8,7 +8,8 @@ import sys
 import time
 import urllib.request
 
-BASE = "http://localhost:9010"
+INSTANCE = int(os.environ.get("INSTANCE") or 0)      # a second test server beside the first
+BASE = f"http://localhost:{9010 + INSTANCE}"
 OUT = pathlib.Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 fails = 0

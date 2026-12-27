@@ -12,8 +12,13 @@ package Plugins::Cassette::Beats;
 #       the song's entry is removed. Keeps the user's fix.
 #   cassette beats track_id:N | url:URL
 #       from the applet: src, beats, bar (madmom), fix; nothing when the song has none.
-#   cassette setfix track_id:N | url:URL fix:half|double|3|none
-#       the user's correction where madmom slipped: half / double the beats, or 3 beats a bar.
+#   cassette setfix track_id:N | url:URL fix:half|double|3|shift|none
+#       from the page: the user's correction where the scan slipped: half / double the beats, 3 beats a bar, or
+#       1 and 3 one beat on. The applets hear of it ("beatfix" in cassette settings) and ask for the beats again.
+#   cassette song player:ID
+#       from the page: the song that plays: url, title, artist, playing (0: paused, stopped), and when it has
+#       beats src, beats (how many), stored (when they came, unix time), bpm (as stored, without the fix), bar
+#       (1: beats 1 and 3 are known) and fix.
 #   cassette beatcount
 #       songs with beats: total, madmom, librosa, fixed.
 #
@@ -27,6 +32,7 @@ use strict;
 
 use DBI;
 use Digest::MD5 qw(md5_hex);
+use Time::HiRes;
 
 use Slim::Utils::Log;
 use Slim::Utils::OSDetect;
@@ -45,8 +51,8 @@ my @MIGRATIONS = (
 				src     TEXT NOT NULL,              -- madmom | librosa
 				beats   TEXT NOT NULL,              -- first beat ms, then the gaps ms
 				bar     TEXT,                       -- madmom: position in the bar per beat, one digit each
-				fix     TEXT,                       -- the user's: half | double | 3
-				updated INTEGER NOT NULL
+				fix     TEXT,                       -- the user's: half | double | 3 | shift
+				updated INTEGER NOT NULL            -- when the beats came (a fix does not change it)
 			)
 		});
 	},
@@ -55,9 +61,13 @@ my @MIGRATIONS = (
 my $SRC   = qr/\A(?:madmom|librosa)\z/;
 my $BEATS = qr/\A\d{1,9}(?: \d{1,6})*\z/;
 my $BAR   = qr/\A[1-9]*\z/;
-my $FIX   = qr/\A(?:half|double|3|none)\z/;
+my $FIX   = qr/\A(?:half|double|3|shift|none)\z/;
 
 my $dbh;
+
+# The last correction, a number that grows (also after a restart of the server); undef: none since the start
+my $fixed;
+sub fixed { $fixed }
 
 sub _db {
 	return $dbh if $dbh && $dbh->ping;
@@ -208,10 +218,56 @@ sub setfixCommand {
 	}
 
 	my $rows = eval {
-		$db->do( 'UPDATE beats SET fix = ?, updated = ? WHERE urlmd5 = ?',
-			undef, ( $fix eq 'none' ? undef : $fix ), time(), md5_hex($url) );
+		$db->do( 'UPDATE beats SET fix = ? WHERE urlmd5 = ?',
+			undef, ( $fix eq 'none' ? undef : $fix ), md5_hex($url) );
 	};
 	$request->addResult( 'found', ( $rows && $rows > 0 ) ? 1 : 0 );
+	$fixed = sprintf( '%.0f', Time::HiRes::time() * 1000 ) if $rows && $rows > 0;
+
+	$request->setStatusDone();
+}
+
+sub songQuery {
+	my $request = shift;
+
+	if ( $request->isNotQuery( [ ['cassette'], ['song'] ] ) ) {
+		$request->setStatusBadDispatch();
+		return;
+	}
+
+	# the entry of the queue, as the applet asks for it: its url is the key of the beats
+	my $client = Slim::Player::Client::getClient( $request->getParam('player') // '' );
+	my $track  = $client && Slim::Player::Playlist::track($client);
+	my $url    = $track && $track->url;
+
+	if ($url) {
+		$request->addResult( 'playing', $client->isPlaying ? 1 : 0 );
+		my $handler = $track->remote && Slim::Player::ProtocolHandlers->handlerForURL($url);
+		my $meta    = $handler && $handler->can('getMetadataFor') && eval { $handler->getMetadataFor( $client, $url ) } || {};
+		my $title   = $meta->{title} || $track->title;
+		my $artist  = $meta->{artist} || $track->artistName;
+
+		$request->addResult( 'url',    $url );
+		$request->addResult( 'title',  $title )  if defined $title && length $title;
+		$request->addResult( 'artist', $artist ) if defined $artist && length $artist && $artist ne Slim::Utils::Strings::string('NO_ARTIST');
+
+		my $db  = _db();
+		my $row = $db && eval {
+			$db->selectrow_hashref( 'SELECT src, beats, bar, fix, updated FROM beats WHERE urlmd5 = ?', undef, md5_hex($url) );
+		};
+		if ($row) {
+			my ( undef, @gaps ) = split / /, $row->{beats};
+			@gaps = sort { $a <=> $b } @gaps;
+			my $gap = @gaps ? $gaps[ $#gaps / 2 ] : 0;
+
+			$request->addResult( 'src',    $row->{src} );
+			$request->addResult( 'beats',  @gaps + 1 );
+			$request->addResult( 'stored', $row->{updated} );
+			$request->addResult( 'bpm', sprintf( '%.0f', 60000 / $gap ) ) if $gap;
+			$request->addResult( 'bar', length( $row->{bar} // '' ) ? 1 : 0 );
+			$request->addResult( 'fix', $row->{fix} ) if $row->{fix};
+		}
+	}
 
 	$request->setStatusDone();
 }
