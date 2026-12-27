@@ -38,28 +38,56 @@ q "[\"cassette\",\"beatcount\"]"
 echo "-- a song without beats, a track id that is not in the library"
 q "[\"cassette\",\"beats\",\"url:file:///none.flac\"]"
 q "[\"cassette\",\"beats\",\"track_id:999999\"]"
-S=spotify:track:4uLU6hMCjMI75M1A2tKUQC
-echo "-- Spotify song: hear 1, also under its other address"
-q "[\"cassette\",\"beats\",\"url:$S\"]"
-q "[\"cassette\",\"beats\",\"url:spotify://track:4uLU6hMCjMI75M1A2tKUQC\"]"
-echo "-- refused: levels of a wrong form; then stored under the other address: waits, no hear any more"
-q "[\"cassette\",\"setlevels\",\"url:$S\",\"secs:200\",\"zero:300\",\"delay:-215\",\"levels:0 950 AB CD\"]"
-q "[\"cassette\",\"setlevels\",\"url:spotify://track:4uLU6hMCjMI75M1A2tKUQC\",\"secs:200\",\"zero:300\",\"delay:-215\",\"levels:0 950 ABC~0 1000 1950 AZa~{\"]"
-q "[\"cassette\",\"levels\"]"
-q "[\"cassette\",\"levels\",\"url:$S\"]"
-q "[\"cassette\",\"beats\",\"url:$S\"]"
-echo "-- poor: nothing waits, no hear; again: hear"
-q "[\"cassette\",\"setlevels\",\"url:$S\",\"state:poor\"]"
-q "[\"cassette\",\"levels\"]"
-q "[\"cassette\",\"beats\",\"url:$S\"]"
-q "[\"cassette\",\"setlevels\",\"url:$S\",\"state:again\"]"
-q "[\"cassette\",\"beats\",\"url:$S\"]"
-echo "-- heard beats: levels gone; heard does not replace librosa"
-q "[\"cassette\",\"setlevels\",\"url:$S\",\"secs:200\",\"zero:300\",\"delay:-215\",\"levels:0 950 ABC\"]"
-q "[\"cassette\",\"setbeats\",\"url:$S\",\"src:heard\",\"beats:500 600 600\"]"
-q "[\"cassette\",\"beats\",\"url:spotify://track:4uLU6hMCjMI75M1A2tKUQC\"]"
-q "[\"cassette\",\"setbeats\",\"url:file:///media/Audio/other.mp3\",\"src:heard\",\"beats:500 600 600\"]"
-q "[\"cassette\",\"beatcount\"]"
+cat > "$W/heard.py" <<'EOF'
+# Heard songs: made-up levels of 60 s at 120 BPM, bass drum on every second beat, snare on the others, the sound 215 ms late
+import json, math, time, urllib.request
+def q(*c):
+    b = json.dumps({"id": 1, "method": "slim.request", "params": ["", ["cassette"] + list(c)]}).encode()
+    try: return json.load(urllib.request.urlopen("http://127.0.0.1:9000/jsonrpc.js", b, timeout=10)).get("result")
+    except Exception: return "refused"
+def check(name, ok, info=""): print(("ok   " if ok else "FAIL ") + name, info if not ok else "")
+def levels(even=0, old=False, flat=False, secs=60):
+    out = []
+    for n in range(int(secs / .987)):
+        loud = low = ""
+        for k in range(21):
+            t = (n * 987 + k * 47) / 1000 - .3 + -.215 + .43      # song time of this frame: Pico ms - zero - delay
+            x = (t - .25) / .5; b = round(x); near = 0 <= (x - b) * .5 < .047
+            loud += chr(48 + (30 if flat else 60 if near else 20)); low += chr(87 + ((20 if b % 2 == even else -20) if near else 0))
+        out.append("%d %d %s" % (n * 987, n * 987 + 940, loud) + ("" if old else " " + low))
+    return (" " if old else ",").join(out)
+V = ["secs:%d" % 60, "zero:300", "delay:-215"]
+def wait(u):
+    for _ in range(100):
+        if not q("beatcount")["waiting"]: break
+        time.sleep(.1)
+    return q("beats", "url:" + u)
+S, O = "spotify:track:4uLU6hMCjMI75M1A2tKUQC", "spotify://track:4uLU6hMCjMI75M1A2tKUQC"
+check("Spotify song: hear 1, also under its other address", q("beats", "url:" + S) == {"hear": 1} == q("beats", "url:" + O))
+check("levels of a wrong form: refused", q("setlevels", "url:" + S, *V, "levels:0 950 AB CD,0 950 A\"") == "refused")
+q("setlevels", "url:" + O, *V, "levels:" + levels(0))
+r = wait(S); g = [int(x) for x in r.get("beats", "0").split()]; at = [sum(g[:k + 1]) for k in range(len(g))]
+check("beats worked out, src heard, no hear", r.get("src") == "heard" and "hear" not in r, r)
+check("120 BPM", len(g) > 100 and abs(sorted(g)[len(g) // 2] - 500) <= 10, g[:9])
+late = [(a - 250 + 250) % 500 - 250 for a in at[3:-3]]           # a frame every 47 ms: seen up to that much late
+check("at the right moments: 250 ms and on", min(late) >= -20 and max(late) <= 50 and -5 <= sum(late) / len(late) <= 35, (min(late), max(late), sum(late) / len(late)))
+check("1 and 3 are the bass drum's", all((round((a - 250) / 500) % 2 == 0) == (d in "13") for a, d in zip(at, r["bar"])), (at[:4], r["bar"][:4]))
+a0 = r["bar"]
+q("setbeats", "url:" + S); q("setlevels", "url:" + S, *V, "levels:" + levels(1))
+b0 = wait(S)["bar"]
+check("bass drum one beat on: 1 and 3 one beat on", a0[:4] != b0[:4] and (int(a0[0]) - int(b0[0])) % 2 == 1, (a0[:8], b0[:8]))
+q("setbeats", "url:" + S)
+q("setlevels", "url:" + S, *V, "levels:" + levels(flat=True))
+check("no beat in it: poor, no beats, no hear", wait(S) == {} and q("beatcount")["poor"] == 1, q("levels"))
+q("setlevels", "url:" + S, "state:keep"); check("kept by hand: beats", wait(S).get("src") == "heard" and q("beatcount")["poor"] == 0)
+q("setbeats", "url:" + S); q("setlevels", "url:" + S, *V, "levels:" + levels(secs=12)); check("only 12 s: poor", wait(S) == {})
+q("setlevels", "url:" + S, "state:again"); check("again: hear", q("beats", "url:" + S) == {"hear": 1})
+check("heard does not replace librosa", q("setbeats", "url:file:///media/Audio/other.mp3", "src:heard", "beats:500 600 600") == {"kept": "librosa"})
+check("nor madmom", (q("setbeats", "url:" + S, "src:madmom", "beats:1 500 500", "bar:123"), q("setlevels", "url:" + S, *V, "levels:" + levels()), wait(S))[2].get("src") == "madmom")
+check("nothing left over", q("beatcount")["waiting"] == 0, q("levels"))
+EOF
+echo "-- heard songs"
+python3 "$W/heard.py"
 echo "-- 75-minute set: 10,685 beats"
 B=$(python3 -c "print(' '.join(['211']+['394']*10684))")
 R=$(python3 -c "print('1234'*2671+'1')")

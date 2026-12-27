@@ -49,6 +49,7 @@ use Slim::Utils::Log;
 use Slim::Utils::PluginManager;
 use Slim::Utils::Prefs;
 use Slim::Utils::Prefs::Client;
+use Slim::Utils::Timers;
 
 use Time::HiRes;
 
@@ -139,6 +140,9 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch( [ 'cassette', 'setfix' ],    [ 0, 0, 1, \&Plugins::Cassette::Beats::setfixCommand ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'song' ],      [ 0, 1, 1, \&Plugins::Cassette::Beats::songQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'beatcount' ], [ 0, 1, 0, \&Plugins::Cassette::Beats::beatcountQuery ] );
+
+	# Levels that came before a restart: their beats, once Lyrion has settled
+	Slim::Utils::Timers::setTimer( undef, time() + 60, \&Plugins::Cassette::Beats::start );
 
 	if (main::WEBUI) {
 		require Plugins::Cassette::Settings;

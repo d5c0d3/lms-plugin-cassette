@@ -14,13 +14,16 @@ package Plugins::Cassette::Beats;
 #   cassette beats track_id:N | url:URL
 #       from the applet: src, beats, bar (madmom), fix; when the song has none, nothing, or hear (1) for a
 #       Spotify song: there is no file to scan, so the applet should send its levels.
-#   cassette setlevels track_id:N | url:URL secs:S zero:MS delay:MS levels:"T0 T1 TEXT ..."
-#       from the applet, after a play from start to end: how loud the song was, 21 times a second as the lights' Pico
-#       measures it (no sound; its class Hear knows the format). Kept until the PC has worked out the beats.
-#   cassette setlevels url:URL state:poor|again
-#       from the PC: poor: no good beats in them, do not listen again; again: listen at the next play.
+#   cassette setlevels track_id:N | url:URL secs:S zero:MS delay:MS levels:"T0 T1 TEXT TEXT2,..."
+#       from the applet, after a play from start to end: how loud the song was, and its bass against its treble, 21 times
+#       a second as the lights' Pico measures it (no sound; its class Hear knows the format). The beats, and which are 1
+#       and 3, are then worked out here (Heard.pm), a little at a time, and stored as src heard. A song whose beats do not
+#       fit well is kept as poor: no beats, and the applet does not listen again.
+#   cassette setlevels url:URL state:keep|poor|again
+#       by hand: keep: store a poor song's beats all the same; poor: do not use this song; again: listen at the next play.
 #   cassette levels [url:URL]
-#       from the PC: the songs whose levels wait (songs_loop: url, updated); with url: that song's secs, zero, delay, levels.
+#       by hand: the songs whose levels are here (songs_loop: url, state, fit, updated); with url: that song's secs, zero,
+#       delay, levels.
 #   cassette setfix track_id:N | url:URL fix:none|half|double|2of3|3|3half|3double[+N][!][~]
 #       from the page: the user's correction where the scan slipped: half / double the beats, 3 beats a bar (3...), or
 #       2 beats where the scan counted 3; +N: at the N-th other place (none+1: 1 and 3 one beat on); !: tapped from a 1 on, so
@@ -31,7 +34,8 @@ package Plugins::Cassette::Beats;
 #       beats src, beats (how many), stored (when they came, unix time), bpm (as stored, without the fix), bar
 #       (1: beats 1 and 3 are known) and fix.
 #   cassette beatcount
-#       songs with beats: total, madmom, librosa, heard, fixed; waiting: songs whose levels wait for the PC.
+#       songs with beats: total, madmom, librosa, heard, fixed; waiting: songs whose beats are still to be
+#       worked out, poor: those without good beats.
 #
 # Storage, as SqueezeWax does it (its docs/squeezewax-v1-decisions.md §2): a database of the plugin's own,
 # cassette-beats.db in Lyrion's preferences folder (not library.db, which a rescan or wipe rebuilds; never in the
@@ -47,8 +51,17 @@ use Time::HiRes;
 
 use Slim::Utils::Log;
 use Slim::Utils::OSDetect;
+use Slim::Utils::Scheduler;
 
-use constant DB_NAME => 'cassette-beats.db';
+use Plugins::Cassette::Heard;
+
+use constant {
+	DB_NAME  => 'cassette-beats.db',
+	FIT      => 0.3,       # the beats fit well enough (BoomBox repo, tools/pico/heard_check.py: 39 of 57 songs)
+	HEARD_S  => 30,        # with fewer seconds of levels, or a hole of more than HOLE_S: poor
+	HOLE_S   => 3,
+	SLICE_S  => 0.005,     # a piece of the work, between Lyrion's other jobs
+};
 
 my $log = logger('plugin.cassette');
 
@@ -72,7 +85,7 @@ my @MIGRATIONS = (
 			CREATE TABLE IF NOT EXISTS levels (
 				urlmd5  TEXT PRIMARY KEY,
 				url     TEXT NOT NULL,
-				state   TEXT NOT NULL,              -- new: waits for the PC | poor: no good beats in it, levels dropped
+				state   TEXT NOT NULL,              -- new, keep: to work out | poor: no good beats in it
 				secs    INTEGER,                    -- the song's length
 				zero    INTEGER,                    -- Pico ms at song time 0, as the applet knows it
 				delay   INTEGER,                    -- the sound's delay as the Pico learned it, ms
@@ -80,6 +93,10 @@ my @MIGRATIONS = (
 				updated INTEGER NOT NULL
 			)
 		});
+	},
+	sub {
+		my $has = grep { $_->[1] eq 'fit' } @{ $_[0]->selectall_arrayref('PRAGMA table_info(levels)') };
+		$_[0]->do('ALTER TABLE levels ADD COLUMN fit REAL') if !$has;      # how well the beats fit (Heard.pm), poor below FIT
 	},
 );
 
@@ -175,6 +192,28 @@ sub beatsQuery {
 	$request->setStatusDone();
 }
 
+# Writes a song's beats; returns the better source that is there already, if that one stays
+sub _store {
+	my ( $db, $url, $src, $beats, $bar, $force ) = @_;
+	my $key = md5_hex($url);
+
+	if ( $src ne 'madmom' && !$force ) {
+		my ($have) = $db->selectrow_array( 'SELECT src FROM beats WHERE urlmd5 = ?', undef, $key );
+		return $have if defined $have && ( $have eq 'madmom' || ( $src eq 'heard' && $have eq 'librosa' ) );
+	}
+	# UPDATE, else INSERT, not ON CONFLICT DO UPDATE (SQLite 3.24; SqueezeWax found Lyrion installs from 3.22:
+	# its decisions §15.42), and not INSERT OR REPLACE (it would drop the user's fix)
+	my $now = time();
+	my $n   = $db->do( 'UPDATE beats SET url = ?, src = ?, beats = ?, bar = ?, updated = ? WHERE urlmd5 = ?',
+		undef, $url, $src, $beats, $bar, $now, $key );
+	if ( $n == 0 ) {
+		$db->do( 'INSERT INTO beats (urlmd5, url, src, beats, bar, updated) VALUES (?, ?, ?, ?, ?, ?)',
+			undef, $key, $url, $src, $beats, $bar, $now );
+	}
+	$db->do( 'DELETE FROM levels WHERE urlmd5 = ?', undef, $key );
+	return;
+}
+
 sub setbeatsCommand {
 	my $request = shift;
 
@@ -210,23 +249,8 @@ sub setbeatsCommand {
 	}
 
 	my $ok = eval {
-		if ( $src ne 'madmom' && !$request->getParam('force') ) {
-			my ($have) = $db->selectrow_array( 'SELECT src FROM beats WHERE urlmd5 = ?', undef, $key );
-			if ( defined $have && ( $have eq 'madmom' || ( $src eq 'heard' && $have eq 'librosa' ) ) ) {
-				$request->addResult( 'kept', $have );
-				return 1;
-			}
-		}
-		# UPDATE, else INSERT, not ON CONFLICT DO UPDATE (SQLite 3.24; SqueezeWax found Lyrion installs from 3.22:
-		# its decisions §15.42), and not INSERT OR REPLACE (it would drop the user's fix)
-		my $now = time();
-		my $n   = $db->do( 'UPDATE beats SET url = ?, src = ?, beats = ?, bar = ?, updated = ? WHERE urlmd5 = ?',
-			undef, $url, $src, $beats, $bar, $now, $key );
-		if ( $n == 0 ) {
-			$db->do( 'INSERT INTO beats (urlmd5, url, src, beats, bar, updated) VALUES (?, ?, ?, ?, ?, ?)',
-				undef, $key, $url, $src, $beats, $bar, $now );
-		}
-		$db->do( 'DELETE FROM levels WHERE urlmd5 = ?', undef, $key );
+		my $kept = _store( $db, $url, $src, $beats, $bar, $request->getParam('force') );
+		$request->addResult( 'kept', $kept ) if $kept;
 		1;
 	};
 	if ( !$ok ) {
@@ -251,21 +275,27 @@ sub setlevelsCommand {
 	my $db    = _db();
 	my @v     = map { $request->getParam($_) // '' } qw(secs zero delay levels);
 
-	if (   !$db || !defined $url || $state !~ /\A(?:new|poor|again)\z/
+	if (   !$db || !defined $url || $state !~ /\A(?:new|keep|poor|again)\z/
 		|| ( $state eq 'new' && ( ( grep { !/\A-?\d{1,9}(?:\.\d+)?\z/ } @v[ 0 .. 2 ] )
-			|| length $v[3] > $LEVELS_MAX || $v[3] !~ /\A\d+ \d+ [0-~]+(?: \d+ \d+ [0-~]+)*\z/ ) ) )
+			|| length $v[3] > $LEVELS_MAX || $v[3] !~ /\A(?:\d+ \d+ [0-~]+ [0-~]+(?:,|\z))+\z/ ) ) )
 	{
 		$log->warn( 'cassette setlevels: bad values for ' . ( $url // '?' ) );
 		$request->setStatusBadParams();
 		return;
 	}
-	@v = ( undef, undef, undef, undef ) if $state ne 'new';
-
 	my $ok = eval {
 		my $key = md5_hex($url);
-		$db->do( 'DELETE FROM levels WHERE urlmd5 = ?', undef, $key );
-		$db->do( 'INSERT INTO levels (urlmd5, url, state, secs, zero, delay, levels, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-			undef, $key, $url, $state, @v, time() ) if $state ne 'again';
+		if ( $state eq 'new' ) {
+			$db->do( 'DELETE FROM levels WHERE urlmd5 = ?', undef, $key );
+			$db->do( 'INSERT INTO levels (urlmd5, url, state, secs, zero, delay, levels, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+				undef, $key, $url, $state, @v, time() );
+		}
+		elsif ( $state eq 'again' ) {
+			$db->do( 'DELETE FROM levels WHERE urlmd5 = ?', undef, $key );
+		}
+		elsif ( !( $db->do( 'UPDATE levels SET state = ? WHERE urlmd5 = ?', undef, $state, $key ) > 0 ) && $state eq 'poor' ) {
+			$db->do( 'INSERT INTO levels (urlmd5, url, state, updated) VALUES (?, ?, ?, ?)', undef, $key, $url, $state, time() );
+		}
 		1;
 	};
 	if ( !$ok ) {
@@ -274,7 +304,110 @@ sub setlevelsCommand {
 		return;
 	}
 
+	start() if $state eq 'new' || $state eq 'keep';
 	$request->setStatusDone();
+}
+
+# Working the beats out: one song after the other, SLICE_S at a time when Lyrion has nothing else to do.
+# $work: the song under way; the levels stay in the database until its beats are stored, so a restart loses nothing.
+my ( $busy, $work );
+
+sub start {
+	return if $busy;
+	$busy = 1;
+	Slim::Utils::Scheduler::add_task( \&_work );
+}
+
+# Returns 1: more to do
+sub _work {
+	my $more = eval { _slice() };
+	if ($@) {
+		$log->error( 'cassette: beats of ' . ( $work ? $work->{url} : '?' ) . ": $@" );
+		# not again and again: this song counts as poor
+		my $db = $work && _db();
+		eval { $db->do( q{UPDATE levels SET state = 'poor' WHERE urlmd5 = ?}, undef, md5_hex( $work->{url} ) ) } if $db;
+		$more = $work && !$@ ? 1 : 0;
+		$work = undef;
+	}
+	$busy = 0 if !$more;
+	return $more ? 1 : 0;
+}
+
+sub _slice {
+	my $db = _db() or return 0;
+
+	if ( !$work ) {
+		my $row = $db->selectrow_hashref(
+			q{SELECT url, state, secs, zero, delay, levels, updated FROM levels WHERE state IN ('new', 'keep') ORDER BY updated LIMIT 1})
+			or return 0;
+		$work = { url => $row->{url}, state => $row->{state}, updated => $row->{updated} };
+		my ( $frames, $bars ) = _frames($row);
+		my ( $hole, $last ) = (0);
+		for (@$frames) {
+			$hole = $_->[0] - $last if defined $last && $_->[0] - $last > $hole;
+			$last = $_->[0];
+		}
+		if ( @$frames < 2 || $last - $frames->[0][0] < HEARD_S || $hole > HOLE_S ) {
+			_poor( $db, 0 );
+			return 1;
+		}
+		$work->{bars} = $bars;
+		$work->{job}  = Plugins::Cassette::Heard->new($frames);
+		return 1;
+	}
+
+	my $job = $work->{job};
+	return 1 if $job->step(SLICE_S);
+
+	if ( $job->{fit} < FIT && $work->{state} ne 'keep' ) {
+		_poor( $db, $job->{fit} );
+		return 1;
+	}
+
+	my ( $prev, @gaps );
+	for ( map { sprintf '%.0f', $_ * 1000 } @{ $job->{beats} } ) {
+		push @gaps, defined $prev ? $_ - $prev : $_;
+		$prev = $_;
+	}
+	# Which of the two is the 1 is not known: the first one is
+	my $bar = $work->{bars} ? join( '', map { ( $_ - $job->{first} ) % 4 + 1 } 0 .. $#gaps ) : undef;
+	_store( $db, $work->{url}, 'heard', join( ' ', @gaps ), $bar );
+	$db->do( 'DELETE FROM levels WHERE urlmd5 = ?', undef, md5_hex( $work->{url} ) );       # also when better beats stayed
+	main::INFOLOG && $log->is_info && $log->info( sprintf 'beats of %s: %d, fit %.2f, lean %.2f', $work->{url}, scalar @gaps, $job->{fit}, $job->{lean} );
+	$work = undef;
+	return 1;
+}
+
+sub _poor {
+	my ( $db, $fit ) = @_;
+	$db->do( q{UPDATE levels SET state = 'poor', fit = ? WHERE urlmd5 = ? AND updated = ?}, undef, $fit, md5_hex( $work->{url} ), $work->{updated} );
+	$work = undef;
+}
+
+# The applet's levels -> [ s in the song, mV, bass less treble in dB ], as the lights' Hear packed them; the sound's delay is
+# off, so the times are those of the music, as for the scanned files. Second value: with bass and treble (b22 had none)?
+sub _frames {
+	my $row = shift;
+	my @w;
+	if ( $row->{levels} =~ /,/ ) {
+		@w = map { [ split / / ] } split /,/, $row->{levels};
+	}
+	else {                                 # b22
+		my @old = split / /, $row->{levels};
+		push @w, [ splice @old, 0, 3 ] while @old >= 3;
+	}
+	my $bars = !grep { !defined $_->[3] || length $_->[3] != length $_->[2] } @w;
+	my @f;
+	for (@w) {
+		my ( $t0, $t1, $loud, $low ) = @$_;
+		my $n = length $loud;
+		for my $k ( 0 .. $n - 1 ) {
+			my $s = ( $t0 + ( $t1 - $t0 ) * $k / ( $n > 1 ? $n - 1 : 1 ) - $row->{zero} - $row->{delay} ) / 1000;
+			next if $s < 0 || $s > $row->{secs};
+			push @f, [ $s, 50 * 10**( ( ord( substr $loud, $k, 1 ) - 48 ) * 0.02 ), $bars ? ord( substr $low, $k, 1 ) - 87 : 0 ];
+		}
+	}
+	return ( \@f, $bars );
 }
 
 sub levelsQuery {
@@ -289,19 +422,21 @@ sub levelsQuery {
 	if ( my $db = _db() ) {
 		if ( defined $url ) {
 			my $row = eval {
-				$db->selectrow_hashref( q{SELECT secs, zero, delay, levels FROM levels WHERE urlmd5 = ? AND state = 'new'},
+				$db->selectrow_hashref( q{SELECT state, fit, secs, zero, delay, levels FROM levels WHERE urlmd5 = ?},
 					undef, md5_hex($url) );
 			};
 			if ($row) {
-				$request->addResult( $_, $row->{$_} ) for qw(secs zero delay levels);
+				defined $row->{$_} && $request->addResult( $_, $row->{$_} ) for qw(state fit secs zero delay levels);
 			}
 		}
 		else {
-			my $rows = eval { $db->selectall_arrayref(q{SELECT url, updated FROM levels WHERE state = 'new' ORDER BY updated}) } || [];
+			my $rows = eval { $db->selectall_arrayref(q{SELECT url, updated, state, fit FROM levels ORDER BY updated}) } || [];
 			$request->addResult( 'count', scalar @$rows );
 			my $i = 0;
 			for (@$rows) {
 				$request->addResultLoop( 'songs_loop', $i,   'url',     $_->[0] );
+				$request->addResultLoop( 'songs_loop', $i,   'state',   $_->[2] );
+				$request->addResultLoop( 'songs_loop', $i,   'fit',     sprintf '%.2f', $_->[3] ) if defined $_->[3];
 				$request->addResultLoop( 'songs_loop', $i++, 'updated', $_->[1] );
 			}
 		}
@@ -391,7 +526,7 @@ sub beatcountQuery {
 		return;
 	}
 
-	my %n = ( total => 0, madmom => 0, librosa => 0, heard => 0, fixed => 0, waiting => 0 );
+	my %n = ( total => 0, madmom => 0, librosa => 0, heard => 0, fixed => 0, waiting => 0, poor => 0 );
 	if ( my $db = _db() ) {
 		my $rows = eval { $db->selectall_arrayref('SELECT src, COUNT(*), COUNT(fix) FROM beats GROUP BY src') } || [];
 		for (@$rows) {
@@ -399,10 +534,10 @@ sub beatcountQuery {
 			$n{total} += $_->[1];
 			$n{fixed} += $_->[2];
 		}
-		my ($waiting) = eval { $db->selectrow_array(q{SELECT COUNT(*) FROM levels WHERE state = 'new'}) };
-		$n{waiting} = $waiting || 0;
+		my $levels = eval { $db->selectall_arrayref(q{SELECT state = 'poor', COUNT(*) FROM levels GROUP BY 1}) } || [];
+		$n{ $_->[0] ? 'poor' : 'waiting' } = $_->[1] for @$levels;
 	}
-	$request->addResult( $_, $n{$_} ) for qw(total madmom librosa heard fixed waiting);
+	$request->addResult( $_, $n{$_} ) for qw(total madmom librosa heard fixed waiting poor);
 
 	$request->setStatusDone();
 }
