@@ -257,6 +257,15 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		</div>
 	</section>
 
+	<section class="lights" data-own="rest">
+		<div class="head"><h3 id="h36">[% "PLUGIN_CASSETTE_REST" | string %]</h3></div>
+		<div class="choices three" role="radiogroup" aria-labelledby="h36" data-opt="rest">
+			<button class="pick" role="radio" data-value="off">[% "PLUGIN_CASSETTE_REST_OFF" | string %]</button>
+			<button class="pick" role="radio" data-value="dim">[% "PLUGIN_CASSETTE_REST_DIM" | string %]</button>
+			<button class="pick" role="radio" data-value="glow">[% "PLUGIN_CASSETTE_REST_GLOW" | string %]</button>
+		</div>
+	</section>
+
 	<div id="tools"><button id="out">[% "PLUGIN_CASSETTE_FX_REMOVE" | string %]</button></div>
 
 	<h2 class="group">[% "PLUGIN_CASSETTE_ALL" | string %]</h2>
@@ -359,7 +368,8 @@ const OWN = {
 	sparkle: [1, e => e[0] === "sparkle"],
 	flow: [1, e => e[0] === "flow"],
 	fromCover: [0, e => e[1] === "album" || e[0].startsWith("album-")],
-	covers: [2, e => e.length === 3 && e[1] === "album"]
+	covers: [2, e => e.length >= 3 && e[1] === "album"],
+	rest: [3, e => e[0] === "layer-flow" && player().applet >= 6]      // missing: off
 };
 const ROUND_MAX = 6;
 // What each effect does
@@ -742,7 +752,7 @@ function useLoops(p) {
 	s.onerror = () => s.remove();                              // again with the next answer
 	document.head.append(s);
 }
-const loopOf = entry => entry.replace(/\/(near|light)$/, "").replace("/lyrion", "/album");
+const loopOf = entry => entry.replace(/\/(near|light)(\/\w+)?$/, "").replace("/lyrion", "/album");
 function ring(entry, canvas = make("canvas", "ring")) {
 	canvas.classList.add("ring");
 	canvas.dataset.ring = loopOf(entry);
@@ -843,7 +853,7 @@ function lights(p) {
 		s.hidden = !when(mine);
 		if (s.hidden) continue;
 		const choices = s.querySelector("[data-opt]");
-		if (choices) check(choices, mine[place]);
+		if (choices) check(choices, mine[place] || "off");
 		for (const b of s.querySelectorAll(".rings .pick")) ring(mine[0] + "/" + b.dataset.value, b.firstChild);
 	}
 	useLoops(p);
@@ -948,6 +958,7 @@ $("lights").addEventListener("click", e => {
 	if (opt) {
 		const mine = round[at].split("/");
 		mine[OWN[opt.dataset.opt][0]] = b.dataset.value;
+		if (opt.dataset.opt === "rest" && mine[3] === "off") mine.length = 3;      // the standard is not written: also for older ones
 		round[at] = mine.join("/");
 		changeRound(p, round, at);
 	}

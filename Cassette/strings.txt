@@ -173,6 +173,26 @@ PLUGIN_CASSETTE_NEAR_OFF
 	EN	Add a lighter shade
 	NL	Lichtere tint erbij
 
+PLUGIN_CASSETTE_REST
+	DE	Ohne Schlag und langen Ton
+	EN	Without a beat or long note
+	NL	Zonder tel of lange toon
+
+PLUGIN_CASSETTE_REST_OFF
+	DE	Aus
+	EN	Off
+	NL	Uit
+
+PLUGIN_CASSETTE_REST_DIM
+	DE	Gedimmt
+	EN	Dimmed
+	NL	Gedimd
+
+PLUGIN_CASSETTE_REST_GLOW
+	DE	Schwacher Ring
+	EN	Faint ring
+	NL	Zwakke ring
+
 PLUGIN_CASSETTE_LIGHTS
 	DE	Licht
 	EN	Lights
