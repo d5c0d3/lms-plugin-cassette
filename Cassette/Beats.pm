@@ -13,7 +13,7 @@ package Plugins::Cassette::Beats;
 #       removed. Keeps the user's fix.
 #   cassette beats track_id:N | url:URL
 #       from the applet: src, beats, bar (madmom), fix; when the song has none, nothing, or hear (1) for a
-#       Spotify song: there is no file to scan, so the applet should send its levels.
+#       music file (a new album, not scanned yet) or a Spotify song: the applet should send its levels.
 #   cassette setlevels track_id:N | url:URL secs:S zero:MS delay:MS levels:"T0 T1 TEXT TEXT2,..."
 #       from the applet, after a play from start to end: how loud the song was, and its bass against its treble, 21 times
 #       a second as the lights' Pico measures it (no sound; its class Hear knows the format). The beats, and which are 1
@@ -102,6 +102,7 @@ my @MIGRATIONS = (
 
 my $LEVELS_MAX = 100_000;          # characters: 20 minutes are about 45,000
 my $SRC   = qr/\A(?:madmom|librosa|heard)\z/;
+my $HEAR  = qr/\A(?:file:|spotify:track:)/;    # songs the box may measure; not radio and web streams: one address, many songs
 my $BEATS = qr/\A\d{1,9}(?: \d{1,6})*\z/;
 my $BAR   = qr/\A[1-9]*\z/;
 my $FIX   = qr/\A(?:none|half|double|2of3|3|3half|3double)(?:\+[1-5])?!?~?\z/;
@@ -183,7 +184,7 @@ sub beatsQuery {
 				$request->addResult( $k, $row->{$k} ) if defined $row->{$k} && length $row->{$k};
 			}
 		}
-		elsif ( $url =~ /\Aspotify:track:/ ) {
+		elsif ( $url =~ $HEAR ) {
 			my ($known) = eval { $db->selectrow_array( 'SELECT 1 FROM levels WHERE urlmd5 = ?', undef, md5_hex($url) ) };
 			$request->addResult( 'hear', 1 ) if !$known && !$@;
 		}
