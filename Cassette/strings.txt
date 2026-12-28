@@ -189,9 +189,9 @@ PLUGIN_CASSETTE_REST_DIM
 	NL	Gedimd
 
 PLUGIN_CASSETTE_REST_GLOW
-	DE	Schwacher Ring
-	EN	Faint ring
-	NL	Zwakke ring
+	DE	An
+	EN	On
+	NL	Aan
 
 PLUGIN_CASSETTE_LIGHTS
 	DE	Licht
