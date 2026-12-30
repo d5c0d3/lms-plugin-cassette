@@ -173,6 +173,36 @@ PLUGIN_CASSETTE_NEAR_OFF
 	EN	Add a lighter shade
 	NL	Lichtere tint erbij
 
+PLUGIN_CASSETTE_SHAPE
+	DE	Licht
+	EN	Light
+	NL	Licht
+
+PLUGIN_CASSETTE_SHAPE_SWELL
+	DE	Schwillt an
+	EN	Swells
+	NL	Zwelt aan
+
+PLUGIN_CASSETTE_SHAPE_FLASH
+	DE	Blitzt
+	EN	Flashes
+	NL	Flitst
+
+PLUGIN_CASSETTE_CHANGE
+	DE	Farbwechsel
+	EN	Colour change
+	NL	Kleurwisseling
+
+PLUGIN_CASSETTE_CHANGE_SLOW
+	DE	Langsam
+	EN	Slowly
+	NL	Langzaam
+
+PLUGIN_CASSETTE_CHANGE_STEP
+	DE	Mit den Schlägen
+	EN	On the beat
+	NL	Op de tel
+
 PLUGIN_CASSETTE_STRONG
 	DE	Schläge betonen
 	EN	Emphasise the beat
@@ -344,34 +374,14 @@ PLUGIN_CASSETTE_ABOUT_SPARKLE
 	NL	Losse lampjes fonkelen, bij luide tonen veel tegelijk.
 
 PLUGIN_CASSETTE_ABOUT_PULSE
-	DE	Der ganze Ring schwillt mit langen Tönen an und pulsiert bei lauten, in ruhigen Teilen nur sanft im Takt. Die Farbe wechselt langsam.
-	EN	The whole ring swells with long notes and pulses on loud ones, and only softly with the beat in quiet parts. Its colour changes slowly.
-	NL	De hele ring zwelt aan bij lange tonen en pulseert bij luide, in rustige delen alleen zacht op de maat. De kleur verandert langzaam.
-
-PLUGIN_CASSETTE_ABOUT_FLASH
-	DE	Der ganze Ring blitzt bei lauten Tönen, mit jedem Schlag in einer neuen Farbe. In ruhigen Teilen glimmt er sanft im Takt.
-	EN	The whole ring flashes on loud notes, in a new colour with every beat. In quiet parts it glows softly with the beat.
-	NL	De hele ring flitst bij luide tonen, bij elke tel in een nieuwe kleur. In rustige delen gloeit hij zacht op de maat.
-
-PLUGIN_CASSETTE_ABOUT_ALBUM_GLOW
-	DE	Der Ring glüht in der Farbe des Covers, die Schläge bringen die zweite Farbe.
-	EN	The ring glows in the cover's colour; the beats bring in the second one.
-	NL	De ring gloeit in de kleur van de hoes; de tellen brengen de tweede kleur.
-
-PLUGIN_CASSETTE_ABOUT_ALBUM_RISE
-	DE	Die zweite Farbe des Covers steigt mit der Musik von unten auf.
-	EN	The cover's second colour rises from the bottom with the music.
-	NL	De tweede kleur van de hoes stijgt met de muziek van onderen op.
+	DE	Der ganze Ring in einer Farbe: Er schwillt mit langen Tönen an oder blitzt bei lauten. In ruhigen Teilen nur sanft im Takt.
+	EN	The whole ring in one colour: it swells with long notes or flashes on loud ones. In quiet parts only softly with the beat.
+	NL	De hele ring in één kleur: hij zwelt aan bij lange tonen of flitst bij luide. In rustige delen alleen zacht op de maat.
 
 PLUGIN_CASSETTE_ABOUT_LAYER_FLOW
 	DE	Lange Töne ziehen als Bogen im Kreis, so lang wie der Ton; laute Töne blitzen daneben.
 	EN	Long notes circle as an arc, as long as the note; loud notes flash beside it.
 	NL	Lange tonen draaien rond als een boog, zo lang als de toon; luide tonen flitsen ernaast.
-
-PLUGIN_CASSETTE_ABOUT_LAYER_SPARKLE
-	DE	Laute Töne blitzen; jeder Ton wirft Funken, lange Töne funkeln weiter.
-	EN	Loud notes flash; every note throws sparks, long notes go on sparkling.
-	NL	Luide tonen flitsen; elke toon geeft vonken, lange tonen blijven fonkelen.
 
 PLUGIN_CASSETTE_PAL_LYRION
 	DE	Lyrion

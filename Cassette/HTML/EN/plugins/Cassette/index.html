@@ -257,6 +257,17 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		</div>
 	</section>
 
+	<section class="lights" data-own="hues">
+		<div class="head"><h3 id="h40">[% "PLUGIN_CASSETTE_PAL" | string %]</h3></div>
+		<div class="choices five rings" role="radiogroup" aria-labelledby="h40" data-opt="hues">
+			<button class="pick" role="radio" data-value="rainbow"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
+			<button class="pick" role="radio" data-value="album"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
+			<button class="pick" role="radio" data-value="lyrion"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]</button>
+			<button class="pick" role="radio" data-value="warm"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_WARM" | string %]</button>
+			<button class="pick" role="radio" data-value="evening"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]</button>
+		</div>
+	</section>
+
 	<section class="lights" data-own="flow">
 		<div class="head"><h3 id="h34">[% "PLUGIN_CASSETTE_ONE" | string %]</h3></div>
 		<div class="choices two rings" role="radiogroup" aria-labelledby="h34" data-opt="flow">
@@ -266,6 +277,22 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 	</section>
 
 	<section class="lights" data-own="fromCover"><p class="hint">[% "PLUGIN_CASSETTE_PAL_ALBUM_HINT" | string %]</p></section>
+
+	<section class="lights" data-own="shape">
+		<div class="head"><h3 id="h41">[% "PLUGIN_CASSETTE_SHAPE" | string %]</h3></div>
+		<div class="choices two rings" role="radiogroup" aria-labelledby="h41" data-opt="shape">
+			<button class="pick" role="radio" data-value="swell"><canvas></canvas>[% "PLUGIN_CASSETTE_SHAPE_SWELL" | string %]</button>
+			<button class="pick" role="radio" data-value="flash"><canvas></canvas>[% "PLUGIN_CASSETTE_SHAPE_FLASH" | string %]</button>
+		</div>
+	</section>
+
+	<section class="lights" data-own="change">
+		<div class="head"><h3 id="h42">[% "PLUGIN_CASSETTE_CHANGE" | string %]</h3></div>
+		<div class="choices two rings" role="radiogroup" aria-labelledby="h42" data-opt="change">
+			<button class="pick" role="radio" data-value="slow"><canvas></canvas>[% "PLUGIN_CASSETTE_CHANGE_SLOW" | string %]</button>
+			<button class="pick" role="radio" data-value="step"><canvas></canvas>[% "PLUGIN_CASSETTE_CHANGE_STEP" | string %]</button>
+		</div>
+	</section>
 
 	<section class="lights" data-own="covers">
 		<div class="head"><h3 id="h35">[% "PLUGIN_CASSETTE_NEAR" | string %]</h3></div>
@@ -411,20 +438,23 @@ const STANDARD = { albumStyle: "cover", font: "marker", blankAfterStop: "10",
 	lightsRound: "bar/album,sparkle/album/near,flow/one,bar/meter", lightsSpeed: "normal", lightsBright: "10", lightsMove: "normal" };
 // Entries of the EJECT round: "effect/setting/setting", as in Plugin.pm. Here: how each effect starts when added
 const EFFECTS = {
-	"bar": ["Bar", "/album"], "flow": ["Flow", "/one"], "sparkle": ["Sparkle", "/album/near"], "pulse": ["Pulse", ""], "flash": ["Flash", ""],
-	"album-glow": ["Album glow", ""], "album-rise": ["Album rise", ""],
-	 "layer-flow": ["Layer + flow", "/album/near"], "layer-sparkle": ["Layer + sparkle", "/album/near"]
+	"bar": ["Bar", "/album"], "flow": ["Flow", "/one"], "sparkle": ["Sparkles", "/album/near"],
+	"layer-flow": ["Layer + flow", "/album/near"], "pulse": ["Pulse", ""]
 };
-const COMBINED = ["layer-flow", "layer-sparkle"];
+const PULSE = ["pulse", "rainbow", "swell", "slow", "beat"];     // its standard; what is missing at the end of an entry is this
+const full = mine => mine[0] === "pulse" ? PULSE.map((x, i) => mine[i] || x) : mine;
 // Settings of an entry: which place in it, and when they are shown (e: the entry's parts)
 const OWN = {
 	bar: [1, e => e[0] === "bar"],
-	combined: [1, e => COMBINED.includes(e[0])],
+	combined: [1, e => e[0] === "layer-flow"],
+	hues: [1, e => e[0] === "pulse" && player().applet >= 13],
+	shape: [2, e => e[0] === "pulse" && player().applet >= 13],
+	change: [3, e => e[0] === "pulse" && player().applet >= 13],
 	sparkle: [1, e => e[0] === "sparkle"],
 	flow: [1, e => e[0] === "flow"],
-	fromCover: [0, e => e[1] === "album" || e[0].startsWith("album-")],
-	covers: [2, e => e.length >= 3 && e[1] === "album"],
-	beat: [e => COMBINED.includes(e[0]) ? 3 : 1, e => COMBINED.includes(e[0]) && player().applet >= 8 || e[0] === "flash" && player().applet >= 9 || e[0] === "pulse" && player().applet >= 10],
+	fromCover: [0, e => e[1] === "album"],
+	covers: [2, e => e[0] !== "pulse" && e.length >= 3 && e[1] === "album"],
+	beat: [e => e[0] === "pulse" ? 4 : 3, e => e[0] === "layer-flow" && player().applet >= 8 || e[0] === "pulse" && player().applet >= 13],
 	arcs: [4, e => e[0] === "layer-flow" && player().applet >= 8],
 	length: [3, e => e[0] === "sparkle" && player().applet >= 11],
 	glow: [4, e => e[0] === "sparkle" && player().applet >= 12]
@@ -436,11 +466,7 @@ const ABOUT = {
 	"flow": "[% "PLUGIN_CASSETTE_ABOUT_FLOW" | string | replace('"', '&quot;') %]",
 	"sparkle": "[% "PLUGIN_CASSETTE_ABOUT_SPARKLE" | string | replace('"', '&quot;') %]",
 	"pulse": "[% "PLUGIN_CASSETTE_ABOUT_PULSE" | string | replace('"', '&quot;') %]",
-	"flash": "[% "PLUGIN_CASSETTE_ABOUT_FLASH" | string | replace('"', '&quot;') %]",
-	"album-glow": "[% "PLUGIN_CASSETTE_ABOUT_ALBUM_GLOW" | string | replace('"', '&quot;') %]",
-	"album-rise": "[% "PLUGIN_CASSETTE_ABOUT_ALBUM_RISE" | string | replace('"', '&quot;') %]",
-	"layer-flow": "[% "PLUGIN_CASSETTE_ABOUT_LAYER_FLOW" | string | replace('"', '&quot;') %]",
-	"layer-sparkle": "[% "PLUGIN_CASSETTE_ABOUT_LAYER_SPARKLE" | string | replace('"', '&quot;') %]"
+	"layer-flow": "[% "PLUGIN_CASSETTE_ABOUT_LAYER_FLOW" | string | replace('"', '&quot;') %]"
 };
 const TEXT = { lyrion: "[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]", album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
 	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
@@ -841,7 +867,7 @@ function useLoops(p) {
 	s.onerror = () => s.remove();                              // again with the next answer
 	document.head.append(s);
 }
-const loopOf = entry => entry.replace(/\/(near|light|beat|plain)(\/\w+)*$/, entry.endsWith("/two") ? "/two" : "").replace("/lyrion", "/album");
+const loopOf = entry => entry.startsWith("pulse") ? full(entry.split("/")).slice(0, 4).join("/").replace("/lyrion", "/album") : entry.replace(/\/(near|light|beat|plain)(\/\w+)*$/, entry.endsWith("/two") ? "/two" : "").replace("/lyrion", "/album");
 function ring(entry, canvas = make("canvas", "ring")) {
 	canvas.classList.add("ring");
 	canvas.dataset.ring = loopOf(entry);
@@ -884,7 +910,7 @@ const SHARE = [...Array(16)].map((_, d) => (d / 15) ** (1 / .7));
 function light(digits, [main, second, near], combined) {
 	const [a, b, n] = [...digits].map(d => SHARE[parseInt(d, 16)]);
 	return "rgb(" + main.map((m, i) => {
-		const v = combined ? Math.max(a * m + b * 255, n * near[i]) : a * m + b * second[i] + n * near[i];
+		const v = combined ? a * m + b * 255 + n * near[i] : a * m + b * second[i] + n * near[i];
 		return Math.round(255 * Math.min(1, v / 255) ** .7);
 	}) + ")";
 }
@@ -925,7 +951,7 @@ function paint(all) {
 		for (let j = 0; j < 25; j++) {
 			const a = (j + 1) * Math.PI / 12.5, x = (100 + 82 * Math.sin(a)) * m, y = (100 - 82 * Math.cos(a)) * m;
 			const led = leds.substr(j * 3, 3);
-			g.fillStyle = dark || !leds ? "#303336" : from ? light(led, from, /^(beat|layer)-/.test(c.dataset.ring)) : "#" + led;
+			g.fillStyle = dark || !leds ? "#303336" : from ? light(led, from, /^(layer-|pulse)/.test(c.dataset.ring)) : "#" + led;
 			if (!dark) { g.globalAlpha = .28; g.beginPath(); g.arc(x, y, 17 * m, 0, 7); g.fill(); }
 			g.globalAlpha = 1; g.beginPath(); g.arc(x, y, 8 * m, 0, 7); g.fill();
 		}
@@ -934,17 +960,17 @@ function paint(all) {
 setInterval(paint, 4000 / FRAMES);
 
 function lights(p) {
-	const round = entries(p), at = selected(p), mine = round[at].split("/");
+	const round = entries(p), at = selected(p), mine = full(round[at].split("/"));
 	$("ownName").textContent = EFFECTS[mine[0]][0];
 	$("about").textContent = ABOUT[mine[0]];
-	$("ownNone").hidden = mine.length > 1 || OWN.beat[1](mine);
+	$("ownNone").hidden = mine[0] !== "pulse" || OWN.beat[1](mine);
 	for (const s of document.querySelectorAll("[data-own]")) {
 		const [at, when] = OWN[s.dataset.own], place = at.call ? at(mine) : at;
 		s.hidden = !when(mine);
 		if (s.hidden) continue;
 		const choices = s.querySelector("[data-opt]");
 		if (choices) check(choices, mine[place] || { beat: "beat", arcs: "one", length: "fixed" }[s.dataset.own]);
-		for (const b of s.querySelectorAll(".rings .pick")) ring(mine[0] + "/" + b.dataset.value, b.firstChild);
+		for (const b of s.querySelectorAll(".rings .pick")) ring((mine[0] === "pulse" ? mine.map((x, i) => i === place ? b.dataset.value : x) : [mine[0], b.dataset.value]).join("/"), b.firstChild);
 	}
 	if (OWN.glow[1](mine)) {
 		const long = mine[3] === "note", glow = +(mine[4] || 50), quick = 2 ** ((onScale(p.lightsSpeed) - 50) / 50);
@@ -1064,13 +1090,15 @@ $("lights").addEventListener("click", e => {
 	const opt = b.closest("[data-opt]");
 	if (opt && opt.dataset.opt === "length") setSpark(3, b.dataset.value);
 	else if (opt) {
-		const mine = round[at].split("/");
+		const mine = full(round[at].split("/"));
 		const place = OWN[opt.dataset.opt][0];
 		mine[place.call ? place(mine) : place] = b.dataset.value;
-		if (mine[4]) mine[3] ||= "beat";
-		if (mine[4] === "one") mine.length = 4;                    // the standard is not written: also for older ones
-		if (mine[3] === "beat" && mine.length === 4) mine.length = 3;
-		if (!COMBINED.includes(mine[0]) && mine[1] === "beat") mine.length = 1;
+		if (mine[0] === "pulse") while (mine.length > 1 && mine.at(-1) === PULSE[mine.length - 1]) mine.pop();      // the standard is not written
+		else {
+			if (mine[4]) mine[3] ||= "beat";
+			if (mine[4] === "one") mine.length = 4;                    // the standard is not written: also for older ones
+			if (mine[3] === "beat" && mine.length === 4) mine.length = 3;
+		}
 		round[at] = mine.join("/");
 		changeRound(p, round, at);
 	}

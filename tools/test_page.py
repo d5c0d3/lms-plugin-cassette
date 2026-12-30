@@ -106,18 +106,18 @@ try:
             lyrion("cassette", "state", f"fx:{n}", player=player()["id"])
 
         check("the entries", t.js("[...document.querySelectorAll('#effects .fx span')].map(x => x.innerText.replace('\\n', ' ')).join()"),
-              "Bar Cover,Sparkle Cover,Flow Beats 1 and 3,Bar Meter")
-        for i, name, want in ((0, "Bar", "bar,fromCover"), (1, "Sparkle", "sparkle,fromCover,covers,length,glow"), (2, "Flow", "flow")):
+              "Bar Cover,Sparkles Cover,Flow Beats 1 and 3,Bar Meter")
+        for i, name, want in ((0, "Bar", "bar,fromCover"), (1, "Sparkles", "sparkle,fromCover,covers,length,glow"), (2, "Flow", "flow")):
             t.js(row % (i, "fx") + ".click()")
             time.sleep(0.6)
             check(f"{name} stays while the player has not answered", t.js(here), i)
             answers(i + 1)
             check(f"settings of {name}", (t.js("$('ownName').textContent"), t.js(own)), (name, want))
         t.js("$('add').click()")
-        check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 9)
-        check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 9 + 6 + 3 + 2)     # the five of the combined effects: once one is selected
+        check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 5)
+        check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 5 + 6 + 3 + 2)     # the five of the combined effects: once one is selected
         check("its box is well apart from the added ones", t.js("$('picker').getBoundingClientRect().top - $('effects').getBoundingClientRect().bottom > 60"), True)
-        check("each says what it does", t.js("[...document.querySelectorAll('#picker small')].filter(s => s.innerText.length > 20).length"), 9)
+        check("each says what it does", t.js("[...document.querySelectorAll('#picker small')].filter(s => s.innerText.length > 20).length"), 5)
         check("so do the added ones, for a mouse", t.js("[...document.querySelectorAll('.fx')].every(b => b.title.length > 20)"), True)
         check("and the selected one, above its settings", t.js("$('about').innerText"), "Colours run round the ring at the tempo of the music.")
         t.picture("lights-add.png")
@@ -235,26 +235,27 @@ try:
         t.js("$('out').click()")
         time.sleep(0.6)
         check("removed", (player()["lightsRound"], t.js(here)), ("layer-flow/rainbow/near,flow/one,bar/meter,bar/album,bar/warm", 1))
-        t.js("$('add').click(); document.querySelector('[data-add=flash]').click()")
-        time.sleep(0.8)
-        answers(6)
-        check("flash: only the beat to choose", (t.until(own, "beat"), t.js("$('ownNone').hidden")), ("beat", True))
-        t.js("document.querySelector('[data-opt=beat] [data-value=plain]').click()")
-        time.sleep(0.6)
-        check("flash, all alike, its ring is found", (player()["lightsRound"][-12:], t.js(strong), t.js("[...document.querySelectorAll('#effects canvas')].pop().dataset.ring in loops")), (",flash/plain", "plain", True))
-        check("no strange word on its tile", t.js("[...document.querySelectorAll('#effects .fx span')].pop().innerText"), "Flash")
-        t.js("document.querySelector('[data-opt=beat] [data-value=beat]').click()")
-        time.sleep(0.6)
-        check("back: not written", player()["lightsRound"][-6:], ",flash")
-        t.js("$('out').click()")
-        time.sleep(0.6)
         t.js("$('add').click(); document.querySelector('[data-add=pulse]').click()")
         time.sleep(0.8)
         answers(6)
-        check("pulse: the same switch", (t.until(own, "beat"), t.js(strong)), ("beat", "beat"))
-        t.js("document.querySelector('[data-opt=beat] [data-value=plain]').click()")
-        time.sleep(0.6)
-        check("pulse, all alike", player()["lightsRound"][-12:], ",pulse/plain")
+        chosen = "['hues', 'shape', 'change', 'beat'].map(o => document.querySelector(`[data-opt=${o}] [aria-checked=true]`).dataset.value).join()"
+        found = "[...document.querySelectorAll('#effects canvas, [data-own]:not([hidden]) canvas')].every(c => c.dataset.ring in loops)"
+        check("pulse: its settings, the standard", (t.until(own, "hues,shape,change,beat"), t.js(chosen), player()["lightsRound"][-6:]), ("hues,shape,change,beat", "rainbow,swell,slow,beat", ",pulse"))
+        for opt, value, want in (("shape", "flash", "pulse/rainbow/flash"), ("change", "step", "pulse/rainbow/flash/step"), ("beat", "plain", "pulse/rainbow/flash/step/plain"),
+                                 ("hues", "album", "pulse/album/flash/step/plain"), ("beat", "beat", "pulse/album/flash/step")):
+            t.js(f"document.querySelector('[data-opt={opt}] [data-value={value}]').click()")
+            time.sleep(0.6)
+            check(f"pulse, {opt} {value}", (player()["lightsRound"].split(",")[-1], t.js(found)), (want, True))
+        check("the cover's colours: a word about them, nothing about single-coloured ones", t.js(own), "hues,fromCover,shape,change,beat")
+        check("its rings show each choice", t.js("[...document.querySelectorAll('[data-opt=shape] canvas, [data-opt=change] canvas')].map(c => c.dataset.ring).join()"),
+              "pulse/album/swell/step,pulse/album/flash/step,pulse/album/flash/slow,pulse/album/flash/step")
+        check("its tile", t.js("[...document.querySelectorAll('#effects .fx span')].pop().innerText"), "Pulse\nCover")
+        t.js("document.querySelector('[data-opt=hues]').scrollIntoView()")
+        t.picture("lights-pulse.png")
+        for opt, value in (("change", "slow"), ("shape", "swell"), ("hues", "rainbow")):
+            t.js(f"document.querySelector('[data-opt={opt}] [data-value={value}]').click()")
+            time.sleep(0.6)
+        check("all back: not written", player()["lightsRound"][-6:], ",pulse")
         t.js("$('out').click()")
         time.sleep(0.6)
         t.js(row % (1, "fx") + ".click()")
@@ -291,7 +292,7 @@ try:
         time.sleep(1)
         p = player()
         check("the rings are asked for by version, not from an older one in the browser", t.js("[...document.querySelectorAll('[id^=loops-]')].every(s => /[.]js[?]v=[0-9]+[.][0-9]+[.]./.test(s.src))"), True)
-        check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 25), 25)
+        check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 33), 33)
         check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
         t.js(";".join(pull % q for q in ((13, "[data-name=lightsBright]"), (30, "[data-name=lightsMove]"), (65, "[data-name=lightsSpeed]"))))
         time.sleep(1)
