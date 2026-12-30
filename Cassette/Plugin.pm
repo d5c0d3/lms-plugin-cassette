@@ -90,10 +90,8 @@ my %OPTIONS  = (
 	'flow'          => [ [qw(one every)] ],
 	'sparkle'       => [ [qw(album lyrion rainbow)], [qw(near light)], [qw(fixed note)], [ map { $_ * 5 } 0 .. 20 ] ],      # the last two may be missing: fixed, 50
 	'layer-flow'    => [ @$COMBINED, [qw(beat plain)], [qw(one two)] ],     # after the first two the rest may be missing (before
-	'layer-sparkle' => [ @$COMBINED, [qw(beat plain)] ],                    # 1.0.0b25): the standard, the first of each
-	'flash'         => [ [qw(beat plain)] ],                                # may be missing, too
-	'pulse'         => [ [qw(beat plain)] ],
-	map { $_ => [] } qw(album-glow album-rise),
+	                                                                       # 1.0.0b25): the standard, the first of each
+	'pulse'         => [ [qw(rainbow album lyrion warm evening)], [qw(swell flash)], [qw(slow step)], [qw(beat plain)] ],      # all may be missing: the first of each
 );
 use constant ROUND_MAX => 6;
 
@@ -115,19 +113,34 @@ my ( %state, %show, %setcount );
 # Also guards "playerpref plugin.cassette:...", which the applet's menu uses
 $prefs->setValidate( sub { _allowed( $_[0], $_[1] ) }, keys %VALUES );
 
-# beat-flow and beat-sparkle went with 1.0.0b25: the layer effects show the beat themselves
+# Effects that are gone or have another name, in saved rounds (as layered() in the player's lights.py):
+# 1.0.0b25: beat-flow and beat-sparkle; 1.0.0b28: flash is a look of pulse, layer-sparkle is sparkle, album-glow and album-rise.
 # (all players at once: migrateClient waits until a player connects, and the page shows the others too)
-$prefs->migrate( 1, sub {
-	for my $cprefs ( shift->allClients ) {
-		my $round = $cprefs->get('lightsRound');
+$prefs->migrate( $_, \&_newNames ) for 1, 2;
 
-		if ( defined $round && $round =~ s{(^|,)beat-}{$1layer-}g ) {
-			$cprefs->set( 'lightsRound', $round );
+sub _newNames {
+	for my $cprefs ( shift->allClients ) {
+		my $old = $cprefs->get('lightsRound');
+		next if !defined $old;
+
+		my @new;
+
+		for my $entry ( split /,/, $old ) {
+			next if $entry =~ /^album-(?:glow|rise)$/;
+			$entry =~ s{^beat-}{layer-};
+			$entry =~ s{^flash(?=/|$)}{pulse/rainbow/flash/step};
+			$entry =~ s{^pulse/(?=(?:beat|plain)$)}{pulse/rainbow/swell/slow/};
+			$entry =~ s{^layer-sparkle/(?:warm|evening)/}{layer-sparkle/album/};      # sparkle does not have these colours
+			$entry =~ s{^layer-sparkle/(\w+)/(\w+).*}{sparkle/$1/$2};
+			push @new, $entry;
 		}
+
+		my $round = join( ',', @new ) || 'bar/album';
+		$cprefs->set( 'lightsRound', $round ) if $round ne $old;
 	}
 
 	return 1;
-} );
+}
 
 sub getDisplayName { 'PLUGIN_CASSETTE_NAME' }
 
@@ -207,7 +220,7 @@ sub _allowedEntry {
 	my ( $effect, @settings ) = split m{/}, shift, -1;
 
 	my $options = $OPTIONS{ $effect // '' } || return 0;
-	return 0 if @settings != @$options && !( $effect =~ /^(?:layer-|sparkle$)/ && @settings >= 2 && @settings < @$options ) && !( $effect =~ /^(?:flash|pulse)$/ && !@settings );
+	return 0 if @settings != @$options && !( $effect =~ /^(?:layer-|sparkle$)/ && @settings >= 2 && @settings < @$options ) && !( $effect eq 'pulse' && @settings < @$options );
 
 	for my $i ( 0 .. $#settings ) {
 		return 0 if !grep { $_ eq $settings[$i] } @{ $options->[$i] };
