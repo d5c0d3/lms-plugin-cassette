@@ -33,7 +33,7 @@ home = tempfile.mkdtemp(dir=pathlib.Path.home(), prefix="cassette-page-test-")  
 chrome = subprocess.Popen(["chromium", "--headless=new", f"--remote-debugging-port={9333 + INSTANCE}", f"--user-data-dir={home}",
                            "--no-first-run", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
-    for _ in range(60):
+    for _ in range(200):               # 50 s: the first start after a while is slow, three at a time
         try:
             tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{9333 + INSTANCE}/json", timeout=2))
             break
@@ -114,10 +114,10 @@ try:
             answers(i + 1)
             check(f"settings of {name}", (t.js("$('ownName').textContent"), t.js(own)), (name, want))
         t.js("$('add').click()")
-        check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 11)
-        check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 11 + 6 + 3 + 2)     # the five of the combined effects: once one is selected
+        check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 9)
+        check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 9 + 6 + 3 + 2)     # the five of the combined effects: once one is selected
         check("its box is well apart from the added ones", t.js("$('picker').getBoundingClientRect().top - $('effects').getBoundingClientRect().bottom > 60"), True)
-        check("each says what it does", t.js("[...document.querySelectorAll('#picker small')].filter(s => s.innerText.length > 20).length"), 11)
+        check("each says what it does", t.js("[...document.querySelectorAll('#picker small')].filter(s => s.innerText.length > 20).length"), 9)
         check("so do the added ones, for a mouse", t.js("[...document.querySelectorAll('.fx')].every(b => b.title.length > 20)"), True)
         check("and the selected one, above its settings", t.js("$('about').innerText"), "Colours run round the ring at the tempo of the music.")
         t.picture("lights-add.png")
@@ -133,32 +133,32 @@ try:
         time.sleep(0.8)
         answers(6)
         check("six at most", t.js("!$('add') && $('picker').hidden"), True)
-        check("settings of a layer effect", t.js(own), "combined,fromCover,covers,rest,arcs")
+        check("settings of a layer effect", t.js(own), "combined,fromCover,covers,beat,arcs")
         check("its colours have their rings", t.js("[...document.querySelectorAll('[data-opt=combined] canvas')].map(c => c.dataset.ring in loops && c.dataset.ring).join()"),
               "layer-flow/album,layer-flow/album,layer-flow/rainbow,layer-flow/warm,layer-flow/evening")
         t.js("document.querySelector('[data-opt=combined] [data-value=lyrion]').click()")
         time.sleep(0.6)
-        check("Lyrion green instead of the cover", (player()["lightsRound"], t.js(own)), (STD + ",bar/warm,layer-flow/lyrion/near", "combined,rest,arcs"))
+        check("Lyrion green instead of the cover", (player()["lightsRound"], t.js(own)), (STD + ",bar/warm,layer-flow/lyrion/near", "combined,beat,arcs"))
         check("the front panel shows it", t.js("[$('plays').innerText.split('\\n').pop(), document.querySelector('.woofer canvas').dataset.ring in loops].join()"), "Lyrion,true")
         t.picture("lights-lyrion.png")
         t.js("document.querySelector('[data-opt=combined] [data-value=rainbow]').click()")
-        check("not from the cover: nothing about covers", t.js(own), "combined,rest,arcs")
-        rest = "document.querySelector('[data-opt=rest] [aria-checked=true]').dataset.value"
-        check("quiet parts: off is the standard, also when the entry does not say it", t.js(rest), "off")
-        t.js("document.querySelector('[data-opt=rest] [data-value=dim]').click()")
+        check("not from the cover: nothing about covers", t.js(own), "combined,beat,arcs")
+        strong = "document.querySelector('[data-opt=beat] [aria-checked=true]').dataset.value"
+        check("the beat stands out: on is the standard, also when the entry does not say it", t.js(strong), "beat")
+        t.js("document.querySelector('[data-opt=beat] [data-value=plain]').click()")
         time.sleep(0.6)
-        check("dimmed", (player()["lightsRound"], t.js(rest)), (STD + ",bar/warm,layer-flow/rainbow/near/dim", "dim"))
+        check("off", (player()["lightsRound"], t.js(strong)), (STD + ",bar/warm,layer-flow/rainbow/near/plain", "plain"))
         check("its ring is still found", t.js("document.querySelector('.woofer canvas').dataset.ring in loops"), True)
-        t.picture("lights-rest.png")
+        t.picture("lights-strong.png")
         arcs = "document.querySelector('[data-opt=arcs] [aria-checked=true]').dataset.value"
         check("one arc is the standard", t.js(arcs), "one")
         t.js("document.querySelector('[data-opt=arcs] [data-value=two]').click()")
         time.sleep(0.6)
-        check("two arcs", (player()["lightsRound"], t.js(arcs), t.js(rest)), (STD + ",bar/warm,layer-flow/rainbow/near/dim/two", "two", "dim"))
+        check("two arcs", (player()["lightsRound"], t.js(arcs), t.js(strong)), (STD + ",bar/warm,layer-flow/rainbow/near/plain/two", "two", "plain"))
         check("with their own ring", t.js("(r => r in loops && r)(document.querySelector('.woofer canvas').dataset.ring)"), "layer-flow/rainbow/two")
-        t.js("document.querySelector('[data-opt=rest] [data-value=off]').click()")
+        t.js("document.querySelector('[data-opt=beat] [data-value=beat]').click()")
         time.sleep(0.6)
-        check("two arcs, nothing in between", player()["lightsRound"], STD + ",bar/warm,layer-flow/rainbow/near/off/two")
+        check("two arcs, the beat stands out", player()["lightsRound"], STD + ",bar/warm,layer-flow/rainbow/near/beat/two")
         t.js("document.querySelector('[data-opt=arcs]').scrollIntoView()")
         t.picture("lights-arcs.png")
         t.js("document.querySelector('[data-opt=arcs] [data-value=one]').click()")
@@ -241,7 +241,7 @@ try:
         time.sleep(1)
         p = player()
         check("the rings are asked for by version, not from an older one in the browser", t.js("[...document.querySelectorAll('[id^=loops-]')].every(s => /[.]js[?]v=[0-9]+[.][0-9]+[.]./.test(s.src))"), True)
-        check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 33), 33)
+        check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 25), 25)
         check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
         t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")
         time.sleep(2)

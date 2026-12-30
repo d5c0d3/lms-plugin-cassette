@@ -173,25 +173,20 @@ PLUGIN_CASSETTE_NEAR_OFF
 	EN	Add a lighter shade
 	NL	Lichtere tint erbij
 
-PLUGIN_CASSETTE_REST
-	DE	Ohne Schlag und langen Ton
-	EN	Without a beat or long note
-	NL	Zonder tel of lange toon
+PLUGIN_CASSETTE_STRONG
+	DE	Schläge betonen
+	EN	Emphasise the beat
+	NL	Tellen benadrukken
 
-PLUGIN_CASSETTE_REST_OFF
-	DE	Aus
-	EN	Off
-	NL	Uit
-
-PLUGIN_CASSETTE_REST_DIM
-	DE	Gedimmt
-	EN	Dimmed
-	NL	Gedimd
-
-PLUGIN_CASSETTE_REST_GLOW
+PLUGIN_CASSETTE_STRONG_ON
 	DE	An
 	EN	On
 	NL	Aan
+
+PLUGIN_CASSETTE_STRONG_OFF
+	DE	Aus
+	EN	Off
+	NL	Uit
 
 PLUGIN_CASSETTE_ARCS
 	DE	Lange Töne
@@ -323,25 +318,15 @@ PLUGIN_CASSETTE_ABOUT_ALBUM_RISE
 	EN	The cover's second colour rises from the bottom with the music.
 	NL	De tweede kleur van de hoes stijgt met de muziek van onderen op.
 
-PLUGIN_CASSETTE_ABOUT_BEAT_FLOW
-	DE	Blitze auf den Schlag, dazwischen ziehen sanfte Streifen.
-	EN	Flashes on the beat, soft bands moving in between.
-	NL	Flitsen op de tel, daartussen bewegen zachte banen.
-
-PLUGIN_CASSETTE_ABOUT_BEAT_SPARKLE
-	DE	Blitze auf den Schlag, dazwischen funkelt es.
-	EN	Flashes on the beat, sparkles in between.
-	NL	Flitsen op de tel, daartussen fonkelt het.
-
 PLUGIN_CASSETTE_ABOUT_LAYER_FLOW
-	DE	Lange Töne ziehen als Bogen im Kreis, so lang wie der Ton; die Schläge blitzen daneben.
-	EN	Long notes circle as an arc, as long as the note; the beats flash beside it.
-	NL	Lange tonen draaien rond als een boog, zo lang als de toon; de tellen flitsen ernaast.
+	DE	Lange Töne ziehen als Bogen im Kreis, so lang wie der Ton; laute Töne blitzen daneben.
+	EN	Long notes circle as an arc, as long as the note; loud notes flash beside it.
+	NL	Lange tonen draaien rond als een boog, zo lang als de toon; luide tonen flitsen ernaast.
 
 PLUGIN_CASSETTE_ABOUT_LAYER_SPARKLE
-	DE	Lange Töne lassen es funkeln, die Schläge blitzen darüber.
-	EN	Long notes sparkle; the beats flash over them.
-	NL	Lange tonen fonkelen; de tellen flitsen eroverheen.
+	DE	Laute Töne blitzen; jeder Ton wirft Funken, lange Töne funkeln weiter.
+	EN	Loud notes flash; every note throws sparks, long notes go on sparkling.
+	NL	Luide tonen flitsen; elke toon geeft vonken, lange tonen blijven fonkelen.
 
 PLUGIN_CASSETTE_PAL_LYRION
 	DE	Lyrion

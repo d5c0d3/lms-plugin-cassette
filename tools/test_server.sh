@@ -14,6 +14,7 @@ W="$ROOT/work/test-server"; [ "$INSTANCE" = 0 ] || W="$W-$INSTANCE"
 export INSTANCE
 mkdir -p "$W/prefs" "$W/log" "$W/cache/InstalledPlugins/Plugins"
 rm -f "$W/prefs/plugin/cassette.prefs" "$W/prefs/plugin/cassettespots.prefs" "$W"/prefs/cassette-beats.db*   # every run starts without settings
+[ -z "${SEED:-}" ] || { mkdir -p "$W/prefs/plugin"; cp "$SEED" "$W/prefs/plugin/cassette.prefs"; }      # or with these (test_migrate.sh)
 ln -sfn "$ROOT/Cassette" "$W/cache/InstalledPlugins/Plugins/Cassette"
 MATERIAL=/var/lib/squeezeboxserver/cache/InstalledPlugins/Plugins/MaterialSkin
 [ ! -d $MATERIAL ] || ln -sfn $MATERIAL "$W/cache/InstalledPlugins/Plugins/MaterialSkin"   # the menu entry
