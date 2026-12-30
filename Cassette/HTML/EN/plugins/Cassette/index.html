@@ -756,7 +756,7 @@ const loopOf = entry => entry.replace(/\/(near|light)(\/\w+)?$/, "").replace("/l
 function ring(entry, canvas = make("canvas", "ring")) {
 	canvas.classList.add("ring");
 	canvas.dataset.ring = loopOf(entry);
-	canvas.dataset.from = !canvas.dataset.ring.includes("album") ? "" : entry.includes("/lyrion") ? "lyrion" : entry.endsWith("/light") ? "light" : "cover";
+	canvas.dataset.from = !canvas.dataset.ring.includes("album") ? "" : entry.includes("/lyrion") ? "lyrion" : /\/light(\/|$)/.test(entry) ? "light" : entry.startsWith("layer-flow") ? "flow" : "cover";
 	canvas.setAttribute("aria-hidden", true);
 	return canvas;
 }
@@ -769,7 +769,8 @@ function useCover(cover) {
 	if (coloursOf === (cover || "")) return;
 	coloursOf = cover || "";
 	const c = coloursOf.split(",").map(Number), [main, second] = c.length === 6 ? [c.slice(0, 3), c.slice(3)] : EXAMPLE;
-	colours = { cover: [main, second, neighbour(main, second)], light: [main, second, second], lyrion: [GREEN, GREEN, GREEN] };
+	const near = neighbour(main, second), none = String(main) === String(second);     // none: a cover without vivid colours, all green
+	colours = { cover: [main, second, near], flow: [main, second, none ? [0, 120, 255] : near], light: [main, second, second], lyrion: [GREEN, GREEN, GREEN] };
 	paint(true);
 }
 // near_colour() of the player's lights.py: when the second colour is only a lighter
