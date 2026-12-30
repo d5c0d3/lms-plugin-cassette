@@ -299,14 +299,14 @@ PLUGIN_CASSETTE_ABOUT_SPARKLE
 	NL	Losse lampjes fonkelen, bij elke tel veel tegelijk.
 
 PLUGIN_CASSETTE_ABOUT_PULSE
-	DE	Der ganze Ring folgt der Lautstärke, die Farbe wechselt langsam.
-	EN	The whole ring follows the loudness; its colour changes slowly.
-	NL	De hele ring volgt het volume; de kleur verandert langzaam.
+	DE	Der ganze Ring schwillt mit langen Tönen an und pulsiert bei lauten, in ruhigen Teilen nur sanft im Takt. Die Farbe wechselt langsam.
+	EN	The whole ring swells with long notes and pulses on loud ones, and only softly with the beat in quiet parts. Its colour changes slowly.
+	NL	De hele ring zwelt aan bij lange tonen en pulseert bij luide, in rustige delen alleen zacht op de maat. De kleur verandert langzaam.
 
 PLUGIN_CASSETTE_ABOUT_FLASH
-	DE	Der ganze Ring blitzt bei lauten Tönen, mit jedem Schlag in einer neuen Farbe.
-	EN	The whole ring flashes on loud notes, in a new colour with every beat.
-	NL	De hele ring flitst bij luide tonen, bij elke tel in een nieuwe kleur.
+	DE	Der ganze Ring blitzt bei lauten Tönen, mit jedem Schlag in einer neuen Farbe. In ruhigen Teilen glimmt er sanft im Takt.
+	EN	The whole ring flashes on loud notes, in a new colour with every beat. In quiet parts it glows softly with the beat.
+	NL	De hele ring flitst bij luide tonen, bij elke tel in een nieuwe kleur. In rustige delen gloeit hij zacht op de maat.
 
 PLUGIN_CASSETTE_ABOUT_ALBUM_GLOW
 	DE	Der Ring glüht in der Farbe des Covers, die Schläge bringen die zweite Farbe.

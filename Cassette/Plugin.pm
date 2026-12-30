@@ -89,7 +89,8 @@ my %OPTIONS  = (
 	'layer-flow'    => [ @$COMBINED, [qw(beat plain)], [qw(one two)] ],     # after the first two the rest may be missing (before
 	'layer-sparkle' => [ @$COMBINED, [qw(beat plain)] ],                    # 1.0.0b25): the standard, the first of each
 	'flash'         => [ [qw(beat plain)] ],                                # may be missing, too
-	map { $_ => [] } qw(pulse album-glow album-rise),
+	'pulse'         => [ [qw(beat plain)] ],
+	map { $_ => [] } qw(album-glow album-rise),
 );
 use constant ROUND_MAX => 6;
 
@@ -198,7 +199,7 @@ sub _allowedEntry {
 	my ( $effect, @settings ) = split m{/}, shift, -1;
 
 	my $options = $OPTIONS{ $effect // '' } || return 0;
-	return 0 if @settings != @$options && !( $effect =~ /^layer-/ && @settings >= 2 && @settings < @$options ) && !( $effect eq 'flash' && !@settings );
+	return 0 if @settings != @$options && !( $effect =~ /^layer-/ && @settings >= 2 && @settings < @$options ) && !( $effect =~ /^(?:flash|pulse)$/ && !@settings );
 
 	for my $i ( 0 .. $#settings ) {
 		return 0 if !grep { $_ eq $settings[$i] } @{ $options->[$i] };

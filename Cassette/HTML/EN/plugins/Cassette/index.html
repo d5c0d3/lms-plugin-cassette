@@ -376,7 +376,7 @@ const OWN = {
 	flow: [1, e => e[0] === "flow"],
 	fromCover: [0, e => e[1] === "album" || e[0].startsWith("album-")],
 	covers: [2, e => e.length >= 3 && e[1] === "album"],
-	beat: [e => e[0] === "flash" ? 1 : 3, e => COMBINED.includes(e[0]) && player().applet >= 8 || e[0] === "flash" && player().applet >= 9],
+	beat: [e => COMBINED.includes(e[0]) ? 3 : 1, e => COMBINED.includes(e[0]) && player().applet >= 8 || e[0] === "flash" && player().applet >= 9 || e[0] === "pulse" && player().applet >= 10],
 	arcs: [4, e => e[0] === "layer-flow" && player().applet >= 8]
 };
 const ROUND_MAX = 6;
@@ -969,7 +969,7 @@ $("lights").addEventListener("click", e => {
 		if (mine[4]) mine[3] ||= "beat";
 		if (mine[4] === "one") mine.length = 4;                    // the standard is not written: also for older ones
 		if (mine[3] === "beat" && mine.length === 4) mine.length = 3;
-		if (mine[0] === "flash" && mine[1] === "beat") mine.length = 1;
+		if (!COMBINED.includes(mine[0]) && mine[1] === "beat") mine.length = 1;
 		round[at] = mine.join("/");
 		changeRound(p, round, at);
 	}
