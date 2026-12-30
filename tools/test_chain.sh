@@ -63,7 +63,7 @@ q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsBright\",\"value:15\"]
 q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsRound\",\"value:flow/one,bar/warm\"]]" > /dev/null
 n=0; while ! grep -q 'lightsRound="flow/one,bar/warm"' "$U/settings/Cassette.lua" && [ $n -lt 80 ]; do sleep 0.05; n=$((n+1)); done
 check "light settings reach the applet" "$(grep -c 'lightsBright="15"' "$U/settings/Cassette.lua")$(grep -c 'lightsRound="flow/one,bar/warm"' "$U/settings/Cassette.lua")" 11
-for bad in lightsBright:26 lightsRound:flow lightsRound:flow/one, lightsRound:mirror lightsRound:bar/album/near lightsRound:pulse,pulse,pulse,pulse,pulse,pulse,pulse; do
+for bad in lightsBright:26 lightsMove:101 lightsSpeed:lively lightsRound:sparkle/album/near/note/7 lightsRound:flow lightsRound:flow/one, lightsRound:mirror lightsRound:bar/album/near lightsRound:pulse,pulse,pulse,pulse,pulse,pulse,pulse; do
 	q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:${bad%%:*}\",\"value:${bad#*:}\"]]" > /dev/null
 done
 check "bad light values refused" "$(field lightsBright) $(field lightsRound)" "15 flow/one,bar/warm"

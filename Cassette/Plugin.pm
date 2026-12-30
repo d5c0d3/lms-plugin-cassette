@@ -75,9 +75,9 @@ my %VALUES = (
 	font           => [qw(marker kalam caveat)],
 	blankAfterStop => [qw(10 1 5 30 0)],      # minutes, 0 = never
 	lightsRound    => ['bar/album,sparkle/album/near,flow/one,bar/meter'],   # others: see _allowedRound
-	lightsSpeed    => [qw(normal calm quick)],
+	lightsSpeed    => [ qw(normal calm quick), 0 .. 100 ],     # a name, or a place on the slider: 50 = normal (applet 12)
 	lightsBright   => [ 10, 3 .. 9, 11 .. 25 ],    # %
-	lightsMove     => [qw(normal calm lively)],
+	lightsMove     => [ qw(normal calm lively), 0 .. 100 ],
 	counterRadio   => [qw(zero minutes)],
 );
 
@@ -88,7 +88,7 @@ my $COMBINED = [ [qw(album lyrion rainbow warm evening)], [qw(near light)] ];
 my %OPTIONS  = (
 	'bar'           => [ [qw(album lyrion meter rainbow warm evening)] ],
 	'flow'          => [ [qw(one every)] ],
-	'sparkle'       => [ [qw(album lyrion rainbow)], [qw(near light)] ],
+	'sparkle'       => [ [qw(album lyrion rainbow)], [qw(near light)], [qw(fixed note)], [ map { $_ * 5 } 0 .. 20 ] ],      # the last two may be missing: fixed, 50
 	'layer-flow'    => [ @$COMBINED, [qw(beat plain)], [qw(one two)] ],     # after the first two the rest may be missing (before
 	'layer-sparkle' => [ @$COMBINED, [qw(beat plain)] ],                    # 1.0.0b25): the standard, the first of each
 	'flash'         => [ [qw(beat plain)] ],                                # may be missing, too
@@ -196,7 +196,7 @@ sub _allowed {
 sub _allowedRound {
 	my $value = shift;
 
-	return 0 if !defined $value || $value !~ m{\A[a-z,/-]+\z};
+	return 0 if !defined $value || $value !~ m{\A[a-z0-9,/-]+\z};
 
 	my @entries = split /,/, $value, -1;
 
@@ -207,7 +207,7 @@ sub _allowedEntry {
 	my ( $effect, @settings ) = split m{/}, shift, -1;
 
 	my $options = $OPTIONS{ $effect // '' } || return 0;
-	return 0 if @settings != @$options && !( $effect =~ /^layer-/ && @settings >= 2 && @settings < @$options ) && !( $effect =~ /^(?:flash|pulse)$/ && !@settings );
+	return 0 if @settings != @$options && !( $effect =~ /^(?:layer-|sparkle$)/ && @settings >= 2 && @settings < @$options ) && !( $effect =~ /^(?:flash|pulse)$/ && !@settings );
 
 	for my $i ( 0 .. $#settings ) {
 		return 0 if !grep { $_ eq $settings[$i] } @{ $options->[$i] };

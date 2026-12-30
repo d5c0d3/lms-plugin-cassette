@@ -76,6 +76,23 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 .styles .pick { justify-content:flex-start; padding:8px 8px 9px; font-size:15px }
 .rings .pick { justify-content:flex-start; padding:6px 1px 8px; font-size:14px }
 .rings canvas { width:min(84%, 84px); margin-bottom:3px }
+/* a slider with names on its scale */
+.slide { padding:12px 16px 2px; background:var(--card); border-radius:14px }
+.slide input { -webkit-appearance:none; appearance:none; display:block; width:100%; height:44px; margin:0; background:none; cursor:pointer; touch-action:pan-y }
+.slide input::-webkit-slider-runnable-track { height:6px; border-radius:3px; background:linear-gradient(90deg, var(--accent) var(--at), var(--line) var(--at)) }
+.slide input::-moz-range-track { height:6px; border-radius:3px; background:linear-gradient(90deg, var(--accent) var(--at), var(--line) var(--at)) }
+.slide input::-webkit-slider-thumb { -webkit-appearance:none; width:28px; height:28px; margin-top:-11px; border-radius:50%; background:var(--text); border:3px solid var(--accent); box-shadow:0 1px 5px #000a }
+.slide input::-moz-range-thumb { box-sizing:border-box; width:28px; height:28px; border-radius:50%; background:var(--text); border:3px solid var(--accent) }
+.slide input:focus-visible { outline:3px solid var(--accent); outline-offset:-4px; border-radius:12px }
+.names { position:relative; height:44px; margin:-6px 14px 0 }
+.names button { position:absolute; top:0; transform:translateX(-50%); min-height:44px; padding:0 6px; font-size:15px; white-space:nowrap; color:var(--soft) }
+.names button::before { content:""; position:absolute; left:50%; top:-3px; width:2px; height:9px; margin-left:-1px; background:var(--line) }
+.names [style="left:0%"] { transform:none; margin-left:-20px }
+.names [style="left:0%"]::before { left:20px }
+.names [style="left:100%"] { transform:translateX(-100%); margin-left:20px }
+.names [style="left:100%"]::before { left:auto; right:19px }
+.names .on { color:var(--text); font-weight:600 }
+.head output { flex:1; font-weight:600 }
 .paper { display:block; width:100%; background:#ebe6da; border-radius:6px }
 .paper img { display:block; width:100%; max-width:220px; height:auto; margin:auto }
 .inside .ring { background:#141416; border-radius:50% }
@@ -274,35 +291,65 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		</div>
 	</section>
 
+	<section class="lights" data-own="length">
+		<div class="head"><h3 id="h38">[% "PLUGIN_CASSETTE_LENGTH" | string %]</h3></div>
+		<div class="choices two" role="radiogroup" aria-labelledby="h38" data-opt="length">
+			<button class="pick" role="radio" data-value="fixed">[% "PLUGIN_CASSETTE_LENGTH_FIXED" | string %]</button>
+			<button class="pick" role="radio" data-value="note">[% "PLUGIN_CASSETTE_LENGTH_NOTE" | string %]</button>
+		</div>
+	</section>
+
+	<section class="lights" data-own="glow">
+		<div class="head"><h3 id="h39">[% "PLUGIN_CASSETTE_GLOW" | string %]</h3><output></output><button class="std" id="glowStd">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="slide" id="glow">
+			<input type="range" aria-labelledby="h39" min="0" max="100">
+			<div class="names">
+				<button data-value="0" style="left:0%">[% "PLUGIN_CASSETTE_SHORT" | string %]</button>
+				<button data-value="50" style="left:50%">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
+				<button data-value="100" style="left:100%">[% "PLUGIN_CASSETTE_LONG" | string %]</button>
+			</div>
+		</div>
+		<p class="hint" id="glowSays"></p>
+	</section>
+
 	<div id="tools"><button id="out">[% "PLUGIN_CASSETTE_FX_REMOVE" | string %]</button></div>
 
 	<h2 class="group">[% "PLUGIN_CASSETTE_ALL" | string %]</h2>
 	<section class="lights">
-		<div class="head"><h3 id="h11">[% "PLUGIN_CASSETTE_BRIGHT" | string %]</h3><button class="std" data-std="lightsBright">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
-		<div class="choices five" role="radiogroup" aria-labelledby="h11" data-name="lightsBright">
-			<button class="pick" role="radio" data-value="5">5 %</button>
-			<button class="pick" role="radio" data-value="10">10 %</button>
-			<button class="pick" role="radio" data-value="15">15 %</button>
-			<button class="pick" role="radio" data-value="20">20 %</button>
-			<button class="pick" role="radio" data-value="25">25 %</button>
+		<div class="head"><h3 id="h11">[% "PLUGIN_CASSETTE_BRIGHT" | string %]</h3><output></output><button class="std" data-std="lightsBright">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="slide" data-name="lightsBright">
+			<input type="range" aria-labelledby="h11" min="3" max="25">
+			<div class="names">
+				<button data-value="5" style="left:9.09%">5 %</button>
+				<button data-value="10" style="left:31.82%">10 %</button>
+				<button data-value="15" style="left:54.55%">15 %</button>
+				<button data-value="20" style="left:77.27%">20 %</button>
+				<button data-value="25" style="left:100%">25 %</button>
+			</div>
 		</div>
 	</section>
 
 	<section class="lights">
-		<div class="head"><h3 id="h12">[% "PLUGIN_CASSETTE_MOVE" | string %]</h3><button class="std" data-std="lightsMove">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
-		<div class="choices three" role="radiogroup" aria-labelledby="h12" data-name="lightsMove">
-			<button class="pick" role="radio" data-value="calm">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
-			<button class="pick" role="radio" data-value="normal">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
-			<button class="pick" role="radio" data-value="lively">[% "PLUGIN_CASSETTE_LIVELY" | string %]</button>
+		<div class="head"><h3 id="h12">[% "PLUGIN_CASSETTE_MOVE" | string %]</h3><output></output><button class="std" data-std="lightsMove">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="slide" data-name="lightsMove">
+			<input type="range" aria-labelledby="h12" min="0" max="100">
+			<div class="names">
+				<button data-value="calm" style="left:0%">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
+				<button data-value="normal" style="left:50%">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
+				<button data-value="lively" style="left:100%">[% "PLUGIN_CASSETTE_LIVELY" | string %]</button>
+			</div>
 		</div>
 	</section>
 
 	<section class="lights">
-		<div class="head"><h3 id="h13">[% "PLUGIN_CASSETTE_SPEED" | string %]</h3><button class="std" data-std="lightsSpeed">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
-		<div class="choices three" role="radiogroup" aria-labelledby="h13" data-name="lightsSpeed">
-			<button class="pick" role="radio" data-value="calm">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
-			<button class="pick" role="radio" data-value="normal">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
-			<button class="pick" role="radio" data-value="quick">[% "PLUGIN_CASSETTE_QUICK" | string %]</button>
+		<div class="head"><h3 id="h13">[% "PLUGIN_CASSETTE_SPEED" | string %]</h3><output></output><button class="std" data-std="lightsSpeed">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
+		<div class="slide" data-name="lightsSpeed">
+			<input type="range" aria-labelledby="h13" min="0" max="100">
+			<div class="names">
+				<button data-value="calm" style="left:0%">[% "PLUGIN_CASSETTE_CALM" | string %]</button>
+				<button data-value="normal" style="left:50%">[% "PLUGIN_CASSETTE_NORMAL" | string %]</button>
+				<button data-value="quick" style="left:100%">[% "PLUGIN_CASSETTE_QUICK" | string %]</button>
+			</div>
 		</div>
 	</section>
 	</div>
@@ -378,7 +425,9 @@ const OWN = {
 	fromCover: [0, e => e[1] === "album" || e[0].startsWith("album-")],
 	covers: [2, e => e.length >= 3 && e[1] === "album"],
 	beat: [e => COMBINED.includes(e[0]) ? 3 : 1, e => COMBINED.includes(e[0]) && player().applet >= 8 || e[0] === "flash" && player().applet >= 9 || e[0] === "pulse" && player().applet >= 10],
-	arcs: [4, e => e[0] === "layer-flow" && player().applet >= 8]
+	arcs: [4, e => e[0] === "layer-flow" && player().applet >= 8],
+	length: [3, e => e[0] === "sparkle" && player().applet >= 11],
+	glow: [4, e => e[0] === "sparkle" && player().applet >= 12]
 };
 const ROUND_MAX = 6;
 // What each effect does
@@ -395,6 +444,7 @@ const ABOUT = {
 };
 const TEXT = { lyrion: "[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]", album: "[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]", meter: "[% "PLUGIN_CASSETTE_PAL_METER" | string %]", rainbow: "[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]", warm: "[% "PLUGIN_CASSETTE_PAL_WARM" | string %]", evening: "[% "PLUGIN_CASSETTE_PAL_EVENING" | string %]",
 	one: "[% "PLUGIN_CASSETTE_ONE_ON" | string %]", every: "[% "PLUGIN_CASSETTE_ONE_OFF" | string %]", now: "[% "PLUGIN_CASSETTE_FX_NOW" | string %]", add: "[% "PLUGIN_CASSETTE_FX_ADD" | string %]", dark: "[% "PLUGIN_CASSETTE_DARK" | string %]" };
+const GLOW = { lang: "[% "PLUGIN_CASSETTE_LANG" | string %]", fixed: "[% "PLUGIN_CASSETTE_GLOW_FIXED" | string | replace('"', '&quot;') %]", note: "[% "PLUGIN_CASSETTE_GLOW_NOTE" | string | replace('"', '&quot;') %]" };
 const COUNTS = { "": "[% "PLUGIN_CASSETTE_COUNT_OK" | string %]", moving: "[% "PLUGIN_CASSETTE_COUNT_MOVING" | string %]", part: "[% "PLUGIN_CASSETTE_COUNT_PART" | string %]", lost: "[% "PLUGIN_CASSETTE_COUNT_LOST" | string %]", none: "[% "PLUGIN_CASSETTE_COUNT_NONE" | string %]", dial: "[% "PLUGIN_CASSETTE_COUNT_DIAL" | string %]" };
 const SPOTS = { all: "[% "PLUGIN_CASSETTE_SPOTS_ALL" | string | replace('"', '&quot;') %]", open: "[% "PLUGIN_CASSETTE_SPOTS_OPEN" | string | replace('"', '&quot;') %]" };
 const TAP = { go: "[% "PLUGIN_CASSETTE_TAP" | string | replace('"', '&quot;') %]", hint: "[% "PLUGIN_CASSETTE_TAP_HINT" | string | replace('"', '&quot;') %]", on: "[% "PLUGIN_CASSETTE_TAP_ON" | string | replace('"', '&quot;') %]", uneven: "[% "PLUGIN_CASSETTE_TAP_UNEVEN" | string | replace('"', '&quot;') %]", nofit: "[% "PLUGIN_CASSETTE_TAP_NOFIT" | string | replace('"', '&quot;') %]", set: "[% "PLUGIN_CASSETTE_TAP_SET" | string | replace('"', '&quot;') %]", noclock: "[% "PLUGIN_CASSETTE_TAP_NOCLOCK" | string | replace('"', '&quot;') %]" };
@@ -438,6 +488,35 @@ function check(group, value) {
 	if (![...group.children].some(b => b.tabIndex === 0)) group.children[0].tabIndex = 0;   // a value between the choices
 }
 
+// A slider: names on its scale, and between two of them for the older applets nothing
+const PLACES = { calm: 0, normal: 50, quick: 100, lively: 100 };
+const onScale = value => PLACES[value] ?? +value;
+function slide(box, value, step) {
+	const input = box.querySelector("input"), names = [...box.querySelectorAll(".names button")], lo = +input.min, hi = +input.max;
+	const at = names.find(b => onScale(b.dataset.value) === value), next = names.findIndex(b => onScale(b.dataset.value) > value);
+	input.step = step;
+	if (+input.value !== value) input.value = value;
+	input.style.setProperty("--at", `calc(14px + (100% - 28px) * ${(value - lo) / (hi - lo)})`);
+	for (const b of names) b.classList.toggle("on", b === at);
+	const text = box.dataset.name === "lightsBright" ? value + " %" : at ? at.textContent : names[next - 1].textContent + " \u2013 " + names[next].textContent;
+	input.setAttribute("aria-valuetext", text);
+	box.parentNode.querySelector("output").textContent = text;
+}
+document.addEventListener("input", e => {
+	const box = e.target.closest(".slide"), v = +e.target.value;
+	if (!box) return;
+	if (box.id === "glow") return setSpark(4, String(v));
+	const name = [...box.querySelectorAll(".names button")].find(b => onScale(b.dataset.value) === v);
+	set(box.dataset.name, name ? name.dataset.value : String(v));
+});
+document.addEventListener("click", e => {
+	const b = e.target.closest(".names button");
+	if (!b) return;
+	const input = b.closest(".slide").querySelector("input");
+	input.value = onScale(b.dataset.value);
+	input.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
 function show() {
 	const p = players.find(x => x.id === current) || players[0];
 	$("empty").hidden = !!p;
@@ -463,7 +542,9 @@ function show() {
 	if (hasLights) lights(p);
 	$("spotsSays").hidden = p.albumStyle !== "thumb" || !spots;
 	for (const group of document.querySelectorAll("[data-name]")) {
-		check(group, String(p[group.dataset.name]));
+		const value = String(p[group.dataset.name]);
+		if (group.className === "slide") slide(group, onScale(value), group.dataset.name === "lightsBright" ? 1 : p.applet >= 12 ? 5 : 50);
+		else check(group, value);
 	}
 	for (const b of document.querySelectorAll("[data-std]")) b.hidden = String(p[b.dataset.std]) === STANDARD[b.dataset.std];
 }
@@ -748,7 +829,8 @@ function make(tag, cls, text) {
 const FRAMES = 84, LOOPS = {};
 let loops = {};
 function useLoops(p) {
-	const key = p.lightsSpeed + "-" + p.lightsMove;
+	const near = (value, last) => ["calm", "normal", last][Math.round(onScale(value) / 50)];       // in between: the pictures of the nearest name
+	const key = near(p.lightsSpeed, "quick") + "-" + near(p.lightsMove, "lively");
 	useLoops.want = key;
 	if (LOOPS[key]) { loops = LOOPS[key]; return; }
 	if (document.getElementById("loops-" + key)) return;      // on its way; until then the ones before go on
@@ -861,8 +943,14 @@ function lights(p) {
 		s.hidden = !when(mine);
 		if (s.hidden) continue;
 		const choices = s.querySelector("[data-opt]");
-		if (choices) check(choices, mine[place] || { beat: "beat", arcs: "one" }[s.dataset.own]);
+		if (choices) check(choices, mine[place] || { beat: "beat", arcs: "one", length: "fixed" }[s.dataset.own]);
 		for (const b of s.querySelectorAll(".rings .pick")) ring(mine[0] + "/" + b.dataset.value, b.firstChild);
+	}
+	if (OWN.glow[1](mine)) {
+		const long = mine[3] === "note", glow = +(mine[4] || 50), quick = 2 ** ((onScale(p.lightsSpeed) - 50) / 50);
+		slide($("glow"), glow, 5);
+		$("glowStd").hidden = glow === 50;
+		$("glowSays").textContent = (long ? GLOW.note : GLOW.fixed).replace("%1", ((long ? 2.9 : .7) * (glow > 50 ? 1.5 : 2.3) ** ((glow - 50) / 50) / quick).toLocaleString(GLOW.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 	}
 	useLoops(p);
 	useCover(p.cover);
@@ -947,6 +1035,16 @@ $("picker").append(...Object.keys(EFFECTS).map(name => {
 }));
 
 const player = () => players.find(x => x.id === current);
+// Sparkle's length (place 3) and glow (4): the standard is not written, also for older ones
+function setSpark(at, value) {
+	const p = player(), round = entries(p), i = selected(p), mine = round[i].split("/");
+	const long = at === 3 ? value : mine[3] || "fixed", glow = at === 4 ? value : mine[4] || "50";
+	mine.length = 3;
+	if (long !== "fixed" || glow !== "50") mine.push(long);
+	if (glow !== "50") mine.push(glow);
+	round[i] = mine.join("/");
+	changeRound(p, round, i);
+}
 $("lights").addEventListener("click", e => {
 	const b = e.target.closest("button"), p = player();
 	if (!b || !p) return;
@@ -962,8 +1060,10 @@ $("lights").addEventListener("click", e => {
 		changeRound(p, [...round, b.dataset.add + EFFECTS[b.dataset.add][1]], at);
 		run(p, round.length);
 	}
+	if (b.id === "glowStd") setSpark(4, "50");
 	const opt = b.closest("[data-opt]");
-	if (opt) {
+	if (opt && opt.dataset.opt === "length") setSpark(3, b.dataset.value);
+	else if (opt) {
 		const mine = round[at].split("/");
 		const place = OWN[opt.dataset.opt][0];
 		mine[place.call ? place(mine) : place] = b.dataset.value;

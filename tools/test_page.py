@@ -107,7 +107,7 @@ try:
 
         check("the entries", t.js("[...document.querySelectorAll('#effects .fx span')].map(x => x.innerText.replace('\\n', ' ')).join()"),
               "Bar Cover,Sparkle Cover,Flow Beats 1 and 3,Bar Meter")
-        for i, name, want in ((0, "Bar", "bar,fromCover"), (1, "Sparkle", "sparkle,fromCover,covers"), (2, "Flow", "flow")):
+        for i, name, want in ((0, "Bar", "bar,fromCover"), (1, "Sparkle", "sparkle,fromCover,covers,length,glow"), (2, "Flow", "flow")):
             t.js(row % (i, "fx") + ".click()")
             time.sleep(0.6)
             check(f"{name} stays while the player has not answered", t.js(here), i)
@@ -129,6 +129,32 @@ try:
         time.sleep(0.6)
         check("its own colours, the other bars keep theirs", player()["lightsRound"], STD + ",bar/warm")
         t.picture("lights-bar.png")
+        long = "document.querySelector('[data-opt=length] [aria-checked=true]').dataset.value"
+        t.js("document.querySelectorAll('#effects .fx')[1].click()")
+        time.sleep(0.6)
+        check("sparkle: one length is the standard", t.js(long), "fixed")
+        t.js("document.querySelector('[data-opt=length] [data-value=note]').click()")
+        time.sleep(0.6)
+        check("as long as the note", (player()["lightsRound"], t.js(long)), (STD.replace("sparkle/album/near", "sparkle/album/near/note") + ",bar/warm", "note"))
+        check("sparkle's ring is still found", t.js("document.querySelector('.woofer canvas').dataset.ring in loops"), True)
+        t.js("document.querySelector('[data-opt=length]').scrollIntoView()")
+        t.picture("lights-length.png")
+        pull = "(i => { i.value = %s; i.dispatchEvent(new Event('input', { bubbles: true })); })(document.querySelector('%s input'))"
+        says = "[document.querySelector('[data-own=glow] output').innerText, $('glowSays').innerText, $('glowStd').hidden].join('|')"
+        check("glow: normal is the standard", t.js(says), "Normal|Sparks glow while their note sounds, for 2.9 s at most.|true")
+        t.js(pull % (75, "#glow"))
+        time.sleep(0.6)
+        check("glow pulled", (player()["lightsRound"], t.js(says)), (STD.replace("sparkle/album/near", "sparkle/album/near/note/75") + ",bar/warm", "Normal \u2013 Long|Sparks glow while their note sounds, for 3.6 s at most.|false"))
+        t.picture("lights-glow.png")
+        t.js("document.querySelector('[data-opt=length] [data-value=fixed]').click()")
+        time.sleep(0.6)
+        check("the glow stays with the other length", player()["lightsRound"], STD.replace("sparkle/album/near", "sparkle/album/near/fixed/75") + ",bar/warm")
+        t.js("document.querySelector('#glow [data-value=\"0\"]').click()")
+        time.sleep(0.6)
+        check("a tap on a name", (player()["lightsRound"], t.js(says)), (STD.replace("sparkle/album/near", "sparkle/album/near/fixed/0") + ",bar/warm", "Short|A bright spark is dark after 0.3 s.|false"))
+        t.js("$('glowStd').click()")
+        time.sleep(0.6)
+        check("back: not written", player()["lightsRound"], STD + ",bar/warm")
         t.js("$('add').click(); document.querySelector('[data-add=layer-flow]').click()")
         time.sleep(0.8)
         answers(6)
@@ -267,6 +293,14 @@ try:
         check("the rings are asked for by version, not from an older one in the browser", t.js("[...document.querySelectorAll('[id^=loops-]')].every(s => /[.]js[?]v=[0-9]+[.][0-9]+[.]./.test(s.src))"), True)
         check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 25), 25)
         check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
+        t.js(";".join(pull % q for q in ((13, "[data-name=lightsBright]"), (30, "[data-name=lightsMove]"), (65, "[data-name=lightsSpeed]"))))
+        time.sleep(1)
+        p = player()
+        check("in between", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["13", "30", "65"])
+        check("... with its text, and the pictures of the nearest name", (t.js("[...document.querySelectorAll('.lights output')].slice(-3).map(o => o.innerText).join('|')"), t.js("useLoops.want")),
+              ("13 %|Calm \u2013 Normal|Normal \u2013 Quick", "normal-normal"))
+        t.js("document.querySelector('[data-name=lightsSpeed]').scrollIntoView()")
+        t.picture("lights-sliders.png")
         t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")
         time.sleep(2)
         p = player()
@@ -394,7 +428,14 @@ try:
         check("its title", "One" in t.js("$('song').innerText"), True)
         check("no artist known: nothing said about one", t.js("$('song').lastChild.textContent"), "")
         check("its details", (t.js(fact % "tempo"), t.js(fact % "ones"), t.js(fact % "src"), t.js(fact % "stored").startswith("41 beats, ")), ("150 beats a minute", "from the scan", "madmom scan: beats and bars", True))
+        for _ in range(20):                    # a pause before the player has begun is lost
+            s = lyrion("status", "-", "1", player=me)
+            if s.get("mode") == "play" and s.get("time", 0) > 0.3: break
+            time.sleep(0.25)
+        print("      before the pause:", s.get("mode"), s.get("time"))
         lyrion("pause", "1", player=me)
+        time.sleep(0.5)
+        print("      after it:", lyrion("status", "-", "1", player=me).get("mode"))
         check("paused", t.until(fact % "by", "no music is playing", 5), "no music is playing")
         lyrion("pause", "0", player=me)
         for by, want in (("wait", "waiting to line up with the stored beats"), ("dropped", "the box's own beat: it hears another tempo"), ("stored", "follow the stored beats")):
