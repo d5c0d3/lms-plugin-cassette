@@ -61,7 +61,8 @@ def file(r): return r.get("url", "").rsplit("/", 1)[-1] if isinstance(r, dict) e
 q("pref", "playlistdir", W + "/playlists"); q("pref", "mediadirs", [W + "/music"]); q("rescan")
 for _ in range(60):
     time.sleep(.5)
-    if q("info", "total", "songs", "?").get("_songs", 0) >= 10 and not q("rescan", "?").get("_rescan"): break
+    n, r = q("info", "total", "songs", "?"), q("rescan", "?")          # a busy PC: no answer now and then, ask again
+    if "refused" not in (n, r) and n.get("_songs", 0) >= 10 and not r.get("_rescan"): break
 check("library scanned", q("info", "total", "songs", "?").get("_songs") == 10, q("info", "total", "songs", "?"))
 r = found("Robbie Williams", "Angels"); check("no player with Spotify: unknown", r == {"src": "unknown"}, r)
 def listen():
