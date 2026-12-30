@@ -188,6 +188,51 @@ PLUGIN_CASSETTE_STRONG_OFF
 	EN	Off
 	NL	Uit
 
+PLUGIN_CASSETTE_LENGTH
+	DE	Länge der Funken
+	EN	Length of the sparks
+	NL	Lengte van de vonken
+
+PLUGIN_CASSETTE_LENGTH_FIXED
+	DE	Immer gleich
+	EN	Always the same
+	NL	Altijd gelijk
+
+PLUGIN_CASSETTE_LENGTH_NOTE
+	DE	So lang wie der Ton
+	EN	As long as the note
+	NL	Zo lang als de toon
+
+PLUGIN_CASSETTE_GLOW
+	DE	Nachleuchten
+	EN	Glow
+	NL	Nagloeien
+
+PLUGIN_CASSETTE_GLOW_FIXED
+	DE	Ein heller Funke ist nach %1 s dunkel.
+	EN	A bright spark is dark after %1 s.
+	NL	Een heldere vonk is na %1 s donker.
+
+PLUGIN_CASSETTE_GLOW_NOTE
+	DE	Funken leuchten, solange ihr Ton klingt, höchstens %1 s.
+	EN	Sparks glow while their note sounds, for %1 s at most.
+	NL	Vonken gloeien zolang hun toon klinkt, hooguit %1 s.
+
+PLUGIN_CASSETTE_LANG
+	DE	de
+	EN	en
+	NL	nl
+
+PLUGIN_CASSETTE_SHORT
+	DE	Kurz
+	EN	Short
+	NL	Kort
+
+PLUGIN_CASSETTE_LONG
+	DE	Lang
+	EN	Long
+	NL	Lang
+
 PLUGIN_CASSETTE_ARCS
 	DE	Lange Töne
 	EN	Long notes
@@ -294,9 +339,9 @@ PLUGIN_CASSETTE_ABOUT_FLOW
 	NL	Kleuren lopen in het tempo van de muziek de ring rond.
 
 PLUGIN_CASSETTE_ABOUT_SPARKLE
-	DE	Einzelne Lichter funkeln, bei jedem Schlag viele auf einmal.
-	EN	Single lights sparkle, many at once on every beat.
-	NL	Losse lampjes fonkelen, bij elke tel veel tegelijk.
+	DE	Einzelne Lichter funkeln, bei lauten Tönen viele auf einmal.
+	EN	Single lights sparkle, many at once on loud notes.
+	NL	Losse lampjes fonkelen, bij luide tonen veel tegelijk.
 
 PLUGIN_CASSETTE_ABOUT_PULSE
 	DE	Der ganze Ring schwillt mit langen Tönen an und pulsiert bei lauten, in ruhigen Teilen nur sanft im Takt. Die Farbe wechselt langsam.
@@ -389,9 +434,9 @@ PLUGIN_CASSETTE_COUNT_SET_HINT
 	NL	Staat er op het apparaat een ander getal? Schuif de cijfers hier naar dat getal (of gebruik het muiswiel) en tik op ‘Instellen’. Terwijl er muziek speelt, draait de teller daarna vanzelf naar het juiste.
 
 PLUGIN_CASSETTE_COUNT_RADIO
-	DE	Bei Radiosendern
-	EN	On a radio station
-	NL	Bij een radiozender
+	DE	Beim Radiohören
+	EN	When the radio plays
+	NL	Als de radio speelt
 
 PLUGIN_CASSETTE_COUNT_ZERO
 	DE	Bleibt auf 000
@@ -404,9 +449,9 @@ PLUGIN_CASSETTE_COUNT_MIN
 	NL	Telt de minuten
 
 PLUGIN_CASSETTE_COUNT_RADIO_HINT
-	DE	Die Minuten laufen nach einer Pause weiter. Ein anderer Sender beginnt bei 000. Bei Musik zeigt das Zählwerk den Platz des Stücks in der Warteschlange.
-	EN	The minutes go on after a pause. Another station starts at 000. With music, the counter shows the song's place in the queue.
-	NL	De minuten lopen door na een pauze. Een andere zender begint bij 000. Bij muziek toont de teller de plaats van het nummer in de wachtrij.
+	DE	Für Sender über Lyrion und für das eigene Radio des Geräts: Steht der Wahlschalter nicht auf TAPE, zählt es ab 000 die Minuten, auch bei AUX und PHONO. Bei „Bleibt auf 000“ steht es dort einfach still. Bei Lyrion-Sendern laufen die Minuten nach einer Pause weiter, ein anderer Sender beginnt bei 000. Bei Musik zeigt das Zählwerk den Platz des Stücks in der Warteschlange.
+	EN	For stations played through Lyrion and for the box's own radio: with the mode knob away from TAPE it counts the minutes from 000, on AUX and PHONO too. With “Stays at 000” it simply stands still there. On Lyrion stations the minutes go on after a pause, and another station starts at 000. With music, the counter shows the song's place in the queue.
+	NL	Voor zenders via Lyrion en voor de eigen radio van het apparaat: staat de keuzeknop niet op TAPE, dan telt hij de minuten vanaf 000, ook bij AUX en PHONO. Bij ‘Blijft op 000’ staat hij daar gewoon stil. Bij Lyrion-zenders lopen de minuten door na een pauze en begint een andere zender bij 000. Bij muziek toont de teller de plaats van het nummer in de wachtrij.
 
 PLUGIN_CASSETTE_COUNT_DIAL
 	DE	Noch nicht eingestellt.
