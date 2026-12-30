@@ -88,7 +88,7 @@ my %OPTIONS  = (
 	'sparkle'       => [ [qw(album lyrion rainbow)], [qw(near light)] ],
 	'beat-flow'     => $COMBINED,
 	'beat-sparkle'  => $COMBINED,
-	'layer-flow'    => [ @$COMBINED, [qw(off dim glow)] ],     # the last one may be missing (before 1.0.0b25): off
+	'layer-flow'    => [ @$COMBINED, [qw(off dim glow)], [qw(one two)] ],     # the last two may be missing (before 1.0.0b25): off, one arc
 	'layer-sparkle' => $COMBINED,
 	map { $_ => [] } qw(pulse flash album-glow album-rise),
 );
@@ -185,7 +185,7 @@ sub _allowedEntry {
 	my ( $effect, @settings ) = split m{/}, shift, -1;
 
 	my $options = $OPTIONS{ $effect // '' } || return 0;
-	return 0 if @settings != @$options && !( $effect eq 'layer-flow' && @settings == 2 );
+	return 0 if @settings != @$options && !( $effect eq 'layer-flow' && @settings >= 2 && @settings < @$options );
 
 	for my $i ( 0 .. $#settings ) {
 		return 0 if !grep { $_ eq $settings[$i] } @{ $options->[$i] };

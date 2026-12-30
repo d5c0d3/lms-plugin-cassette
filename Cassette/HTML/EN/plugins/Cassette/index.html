@@ -266,6 +266,14 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		</div>
 	</section>
 
+	<section class="lights" data-own="arcs">
+		<div class="head"><h3 id="h37">[% "PLUGIN_CASSETTE_ARCS" | string %]</h3></div>
+		<div class="choices two" role="radiogroup" aria-labelledby="h37" data-opt="arcs">
+			<button class="pick" role="radio" data-value="one">[% "PLUGIN_CASSETTE_ARCS_ONE" | string %]</button>
+			<button class="pick" role="radio" data-value="two">[% "PLUGIN_CASSETTE_ARCS_TWO" | string %]</button>
+		</div>
+	</section>
+
 	<div id="tools"><button id="out">[% "PLUGIN_CASSETTE_FX_REMOVE" | string %]</button></div>
 
 	<h2 class="group">[% "PLUGIN_CASSETTE_ALL" | string %]</h2>
@@ -369,7 +377,8 @@ const OWN = {
 	flow: [1, e => e[0] === "flow"],
 	fromCover: [0, e => e[1] === "album" || e[0].startsWith("album-")],
 	covers: [2, e => e.length >= 3 && e[1] === "album"],
-	rest: [3, e => e[0] === "layer-flow" && player().applet >= 6]      // missing: off
+	rest: [3, e => e[0] === "layer-flow" && player().applet >= 6],      // missing: off
+	arcs: [4, e => e[0] === "layer-flow" && player().applet >= 7]       // missing: one
 };
 const ROUND_MAX = 6;
 // What each effect does
@@ -752,7 +761,7 @@ function useLoops(p) {
 	s.onerror = () => s.remove();                              // again with the next answer
 	document.head.append(s);
 }
-const loopOf = entry => entry.replace(/\/(near|light)(\/\w+)?$/, "").replace("/lyrion", "/album");
+const loopOf = entry => entry.replace(/\/(near|light)(\/\w+)*$/, entry.endsWith("/two") ? "/two" : "").replace("/lyrion", "/album");
 function ring(entry, canvas = make("canvas", "ring")) {
 	canvas.classList.add("ring");
 	canvas.dataset.ring = loopOf(entry);
@@ -854,7 +863,7 @@ function lights(p) {
 		s.hidden = !when(mine);
 		if (s.hidden) continue;
 		const choices = s.querySelector("[data-opt]");
-		if (choices) check(choices, mine[place] || "off");
+		if (choices) check(choices, mine[place] || (place === 4 ? "one" : "off"));
 		for (const b of s.querySelectorAll(".rings .pick")) ring(mine[0] + "/" + b.dataset.value, b.firstChild);
 	}
 	useLoops(p);
@@ -959,7 +968,9 @@ $("lights").addEventListener("click", e => {
 	if (opt) {
 		const mine = round[at].split("/");
 		mine[OWN[opt.dataset.opt][0]] = b.dataset.value;
-		if (opt.dataset.opt === "rest" && mine[3] === "off") mine.length = 3;      // the standard is not written: also for older ones
+		if (mine[4]) mine[3] ||= "off";
+		if (mine[4] === "one") mine.length = 4;                    // the standard is not written: also for older ones
+		if (mine[3] === "off" && mine.length === 4) mine.length = 3;
 		round[at] = mine.join("/");
 		changeRound(p, round, at);
 	}

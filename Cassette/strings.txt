@@ -193,6 +193,21 @@ PLUGIN_CASSETTE_REST_GLOW
 	EN	On
 	NL	Aan
 
+PLUGIN_CASSETTE_ARCS
+	DE	Lange Töne
+	EN	Long notes
+	NL	Lange tonen
+
+PLUGIN_CASSETTE_ARCS_ONE
+	DE	Ein Bogen
+	EN	One arc
+	NL	Eén boog
+
+PLUGIN_CASSETTE_ARCS_TWO
+	DE	Zwei Bögen
+	EN	Two arcs
+	NL	Twee bogen
+
 PLUGIN_CASSETTE_LIGHTS
 	DE	Licht
 	EN	Lights
@@ -319,9 +334,9 @@ PLUGIN_CASSETTE_ABOUT_BEAT_SPARKLE
 	NL	Flitsen op de tel, daartussen fonkelt het.
 
 PLUGIN_CASSETTE_ABOUT_LAYER_FLOW
-	DE	Lange Töne lassen Streifen aufsteigen, die Schläge blitzen darüber.
-	EN	Long notes make bands of light climb; the beats flash over them.
-	NL	Lange tonen laten lichtbanen stijgen; de tellen flitsen eroverheen.
+	DE	Lange Töne ziehen als Bogen im Kreis, so lang wie der Ton; die Schläge blitzen daneben.
+	EN	Long notes circle as an arc, as long as the note; the beats flash beside it.
+	NL	Lange tonen draaien rond als een boog, zo lang als de toon; de tellen flitsen ernaast.
 
 PLUGIN_CASSETTE_ABOUT_LAYER_SPARKLE
 	DE	Lange Töne lassen es funkeln, die Schläge blitzen darüber.
