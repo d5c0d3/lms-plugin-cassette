@@ -304,9 +304,9 @@ PLUGIN_CASSETTE_ABOUT_PULSE
 	NL	De hele ring volgt het volume; de kleur verandert langzaam.
 
 PLUGIN_CASSETTE_ABOUT_FLASH
-	DE	Der ganze Ring blitzt bei jedem Schlag in einer neuen Farbe.
-	EN	The whole ring flashes in a new colour on every beat.
-	NL	De hele ring flitst bij elke tel in een nieuwe kleur.
+	DE	Der ganze Ring blitzt bei lauten Tönen, mit jedem Schlag in einer neuen Farbe.
+	EN	The whole ring flashes on loud notes, in a new colour with every beat.
+	NL	De hele ring flitst bij luide tonen, bij elke tel in een nieuwe kleur.
 
 PLUGIN_CASSETTE_ABOUT_ALBUM_GLOW
 	DE	Der Ring glüht in der Farbe des Covers, die Schläge bringen die zweite Farbe.
