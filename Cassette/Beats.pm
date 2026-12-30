@@ -98,6 +98,21 @@ my @MIGRATIONS = (
 		my $has = grep { $_->[1] eq 'fit' } @{ $_[0]->selectall_arrayref('PRAGMA table_info(levels)') };
 		$_[0]->do('ALTER TABLE levels ADD COLUMN fit REAL') if !$has;      # how well the beats fit (Heard.pm), poor below FIT
 	},
+	sub {
+		$_[0]->do(q{
+			CREATE TABLE IF NOT EXISTS finds (
+				id      INTEGER PRIMARY KEY,
+				time    INTEGER NOT NULL,           -- when it was heard (Finds.pm)
+				artist  TEXT NOT NULL,              -- as recognised
+				title   TEXT NOT NULL,
+				src     TEXT NOT NULL,              -- library | spotify | none | unknown
+				url     TEXT,                       -- the song that went into the playlist, its title and artists
+				name    TEXT,
+				by      TEXT,
+				other   INTEGER                     -- 1: another version than the one heard
+			)
+		});
+	},
 );
 
 my $LEVELS_MAX = 100_000;          # characters: 20 minutes are about 45,000

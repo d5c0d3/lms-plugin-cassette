@@ -37,6 +37,9 @@ package Plugins::Cassette::Plugin;
 #   cassette beats | setbeats | setlevels | levels | setfix | song | beatcount
 #       song beats for the lights (tempo memory): see Beats.pm.
 #
+#   cassette found | finds
+#       songs recognised on the radio, into the playlist "Radio finds": see Finds.pm.
+#
 # The lights (LED rings) need version 2 of the applet and its Pico.
 
 use strict;
@@ -86,11 +89,11 @@ my %OPTIONS  = (
 	'bar'           => [ [qw(album lyrion meter rainbow warm evening)] ],
 	'flow'          => [ [qw(one every)] ],
 	'sparkle'       => [ [qw(album lyrion rainbow)], [qw(near light)] ],
-	'beat-flow'     => $COMBINED,
-	'beat-sparkle'  => $COMBINED,
-	'layer-flow'    => $COMBINED,
-	'layer-sparkle' => $COMBINED,
-	map { $_ => [] } qw(pulse flash album-glow album-rise),
+	'layer-flow'    => [ @$COMBINED, [qw(beat plain)], [qw(one two)] ],     # after the first two the rest may be missing (before
+	'layer-sparkle' => [ @$COMBINED, [qw(beat plain)] ],                    # 1.0.0b25): the standard, the first of each
+	'flash'         => [ [qw(beat plain)] ],                                # may be missing, too
+	'pulse'         => [ [qw(beat plain)] ],
+	map { $_ => [] } qw(album-glow album-rise),
 );
 use constant ROUND_MAX => 6;
 
@@ -111,6 +114,20 @@ my ( %state, %show, %setcount );
 
 # Also guards "playerpref plugin.cassette:...", which the applet's menu uses
 $prefs->setValidate( sub { _allowed( $_[0], $_[1] ) }, keys %VALUES );
+
+# beat-flow and beat-sparkle went with 1.0.0b25: the layer effects show the beat themselves
+# (all players at once: migrateClient waits until a player connects, and the page shows the others too)
+$prefs->migrate( 1, sub {
+	for my $cprefs ( shift->allClients ) {
+		my $round = $cprefs->get('lightsRound');
+
+		if ( defined $round && $round =~ s{(^|,)beat-}{$1layer-}g ) {
+			$cprefs->set( 'lightsRound', $round );
+		}
+	}
+
+	return 1;
+} );
 
 sub getDisplayName { 'PLUGIN_CASSETTE_NAME' }
 
@@ -140,6 +157,11 @@ sub initPlugin {
 	Slim::Control::Request::addDispatch( [ 'cassette', 'setfix' ],    [ 0, 0, 1, \&Plugins::Cassette::Beats::setfixCommand ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'song' ],      [ 0, 1, 1, \&Plugins::Cassette::Beats::songQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'beatcount' ], [ 0, 1, 0, \&Plugins::Cassette::Beats::beatcountQuery ] );
+
+	# Songs recognised on the radio (Finds.pm)
+	require Plugins::Cassette::Finds;
+	Slim::Control::Request::addDispatch( [ 'cassette', 'found' ],     [ 0, 1, 1, \&Plugins::Cassette::Finds::foundQuery ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'finds', '_index', '_quantity' ], [ 0, 1, 1, \&Plugins::Cassette::Finds::findsQuery ] );
 
 	# Levels that came before a restart: their beats, once Lyrion has settled
 	Slim::Utils::Timers::setTimer( undef, time() + 60, \&Plugins::Cassette::Beats::start );
@@ -185,7 +207,7 @@ sub _allowedEntry {
 	my ( $effect, @settings ) = split m{/}, shift, -1;
 
 	my $options = $OPTIONS{ $effect // '' } || return 0;
-	return 0 if @settings != @$options;
+	return 0 if @settings != @$options && !( $effect =~ /^layer-/ && @settings >= 2 && @settings < @$options ) && !( $effect =~ /^(?:flash|pulse)$/ && !@settings );
 
 	for my $i ( 0 .. $#settings ) {
 		return 0 if !grep { $_ eq $settings[$i] } @{ $options->[$i] };

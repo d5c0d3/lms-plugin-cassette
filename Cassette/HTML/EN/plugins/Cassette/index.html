@@ -68,6 +68,7 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 .three { grid-template-columns:repeat(3, 1fr) }
 .four { grid-template-columns:repeat(4, 1fr) }
 .five { grid-template-columns:repeat(5, 1fr) }
+@media (max-width:390px) { .five { grid-template-columns:repeat(3, 1fr) } }
 .pick { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:5px 4px; font-size:16px; line-height:1.2; color:var(--soft); border-radius:11px }
 .pick[aria-checked=true] { background:var(--pick); color:var(--text); font-weight:600; box-shadow:inset 0 0 0 2px var(--accent) }
 .pick small { display:block; font-size:14px; font-weight:400 }
@@ -257,6 +258,22 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		</div>
 	</section>
 
+	<section class="lights" data-own="beat">
+		<div class="head"><h3 id="h36">[% "PLUGIN_CASSETTE_STRONG" | string %]</h3></div>
+		<div class="choices two" role="radiogroup" aria-labelledby="h36" data-opt="beat">
+			<button class="pick" role="radio" data-value="beat">[% "PLUGIN_CASSETTE_STRONG_ON" | string %]</button>
+			<button class="pick" role="radio" data-value="plain">[% "PLUGIN_CASSETTE_STRONG_OFF" | string %]</button>
+		</div>
+	</section>
+
+	<section class="lights" data-own="arcs">
+		<div class="head"><h3 id="h37">[% "PLUGIN_CASSETTE_ARCS" | string %]</h3></div>
+		<div class="choices two" role="radiogroup" aria-labelledby="h37" data-opt="arcs">
+			<button class="pick" role="radio" data-value="one">[% "PLUGIN_CASSETTE_ARCS_ONE" | string %]</button>
+			<button class="pick" role="radio" data-value="two">[% "PLUGIN_CASSETTE_ARCS_TWO" | string %]</button>
+		</div>
+	</section>
+
 	<div id="tools"><button id="out">[% "PLUGIN_CASSETTE_FX_REMOVE" | string %]</button></div>
 
 	<h2 class="group">[% "PLUGIN_CASSETTE_ALL" | string %]</h2>
@@ -348,10 +365,10 @@ const STANDARD = { albumStyle: "cover", font: "marker", blankAfterStop: "10",
 // Entries of the EJECT round: "effect/setting/setting", as in Plugin.pm. Here: how each effect starts when added
 const EFFECTS = {
 	"bar": ["Bar", "/album"], "flow": ["Flow", "/one"], "sparkle": ["Sparkle", "/album/near"], "pulse": ["Pulse", ""], "flash": ["Flash", ""],
-	"album-glow": ["Album glow", ""], "album-rise": ["Album rise", ""], "beat-flow": ["Beat + flow", "/album/near"],
-	"beat-sparkle": ["Beat + sparkle", "/album/near"], "layer-flow": ["Layer + flow", "/album/near"], "layer-sparkle": ["Layer + sparkle", "/album/near"]
+	"album-glow": ["Album glow", ""], "album-rise": ["Album rise", ""],
+	 "layer-flow": ["Layer + flow", "/album/near"], "layer-sparkle": ["Layer + sparkle", "/album/near"]
 };
-const COMBINED = ["beat-flow", "beat-sparkle", "layer-flow", "layer-sparkle"];
+const COMBINED = ["layer-flow", "layer-sparkle"];
 // Settings of an entry: which place in it, and when they are shown (e: the entry's parts)
 const OWN = {
 	bar: [1, e => e[0] === "bar"],
@@ -359,7 +376,9 @@ const OWN = {
 	sparkle: [1, e => e[0] === "sparkle"],
 	flow: [1, e => e[0] === "flow"],
 	fromCover: [0, e => e[1] === "album" || e[0].startsWith("album-")],
-	covers: [2, e => e.length === 3 && e[1] === "album"]
+	covers: [2, e => e.length >= 3 && e[1] === "album"],
+	beat: [e => COMBINED.includes(e[0]) ? 3 : 1, e => COMBINED.includes(e[0]) && player().applet >= 8 || e[0] === "flash" && player().applet >= 9 || e[0] === "pulse" && player().applet >= 10],
+	arcs: [4, e => e[0] === "layer-flow" && player().applet >= 8]
 };
 const ROUND_MAX = 6;
 // What each effect does
@@ -371,8 +390,6 @@ const ABOUT = {
 	"flash": "[% "PLUGIN_CASSETTE_ABOUT_FLASH" | string | replace('"', '&quot;') %]",
 	"album-glow": "[% "PLUGIN_CASSETTE_ABOUT_ALBUM_GLOW" | string | replace('"', '&quot;') %]",
 	"album-rise": "[% "PLUGIN_CASSETTE_ABOUT_ALBUM_RISE" | string | replace('"', '&quot;') %]",
-	"beat-flow": "[% "PLUGIN_CASSETTE_ABOUT_BEAT_FLOW" | string | replace('"', '&quot;') %]",
-	"beat-sparkle": "[% "PLUGIN_CASSETTE_ABOUT_BEAT_SPARKLE" | string | replace('"', '&quot;') %]",
 	"layer-flow": "[% "PLUGIN_CASSETTE_ABOUT_LAYER_FLOW" | string | replace('"', '&quot;') %]",
 	"layer-sparkle": "[% "PLUGIN_CASSETTE_ABOUT_LAYER_SPARKLE" | string | replace('"', '&quot;') %]"
 };
@@ -742,11 +759,11 @@ function useLoops(p) {
 	s.onerror = () => s.remove();                              // again with the next answer
 	document.head.append(s);
 }
-const loopOf = entry => entry.replace(/\/(near|light)$/, "").replace("/lyrion", "/album");
+const loopOf = entry => entry.replace(/\/(near|light|beat|plain)(\/\w+)*$/, entry.endsWith("/two") ? "/two" : "").replace("/lyrion", "/album");
 function ring(entry, canvas = make("canvas", "ring")) {
 	canvas.classList.add("ring");
 	canvas.dataset.ring = loopOf(entry);
-	canvas.dataset.from = !canvas.dataset.ring.includes("album") ? "" : entry.includes("/lyrion") ? "lyrion" : entry.endsWith("/light") ? "light" : "cover";
+	canvas.dataset.from = !canvas.dataset.ring.includes("album") ? "" : entry.includes("/lyrion") ? "lyrion" : /\/light(\/|$)/.test(entry) ? "light" : entry.startsWith("layer-flow") ? "flow" : "cover";
 	canvas.setAttribute("aria-hidden", true);
 	return canvas;
 }
@@ -759,7 +776,8 @@ function useCover(cover) {
 	if (coloursOf === (cover || "")) return;
 	coloursOf = cover || "";
 	const c = coloursOf.split(",").map(Number), [main, second] = c.length === 6 ? [c.slice(0, 3), c.slice(3)] : EXAMPLE;
-	colours = { cover: [main, second, neighbour(main, second)], light: [main, second, second], lyrion: [GREEN, GREEN, GREEN] };
+	const near = neighbour(main, second), none = String(main) === String(second);     // none: a cover without vivid colours, all green
+	colours = { cover: [main, second, near], flow: [main, second, none ? [0, 120, 255] : near], light: [main, second, second], lyrion: [GREEN, GREEN, GREEN] };
 	paint(true);
 }
 // near_colour() of the player's lights.py: when the second colour is only a lighter
@@ -837,13 +855,13 @@ function lights(p) {
 	const round = entries(p), at = selected(p), mine = round[at].split("/");
 	$("ownName").textContent = EFFECTS[mine[0]][0];
 	$("about").textContent = ABOUT[mine[0]];
-	$("ownNone").hidden = mine.length > 1;
+	$("ownNone").hidden = mine.length > 1 || OWN.beat[1](mine);
 	for (const s of document.querySelectorAll("[data-own]")) {
-		const [place, when] = OWN[s.dataset.own];
+		const [at, when] = OWN[s.dataset.own], place = at.call ? at(mine) : at;
 		s.hidden = !when(mine);
 		if (s.hidden) continue;
 		const choices = s.querySelector("[data-opt]");
-		if (choices) check(choices, mine[place]);
+		if (choices) check(choices, mine[place] || { beat: "beat", arcs: "one" }[s.dataset.own]);
 		for (const b of s.querySelectorAll(".rings .pick")) ring(mine[0] + "/" + b.dataset.value, b.firstChild);
 	}
 	useLoops(p);
@@ -867,7 +885,7 @@ function lights(p) {
 		li.dataset.i = i;
 		b.setAttribute("aria-pressed", i === at);
 		b.title = ABOUT[name];
-		if (setting) label.append(make("small", "", TEXT[setting]));
+		if (TEXT[setting]) label.append(make("small", "", TEXT[setting]));
 		b.append(ring(entry), make("b", "", i + 1), label);
 		if (p.connected && +p.fx === i + 1) b.append(make("i", "", TEXT.now));
 		li.append(b);
@@ -947,7 +965,12 @@ $("lights").addEventListener("click", e => {
 	const opt = b.closest("[data-opt]");
 	if (opt) {
 		const mine = round[at].split("/");
-		mine[OWN[opt.dataset.opt][0]] = b.dataset.value;
+		const place = OWN[opt.dataset.opt][0];
+		mine[place.call ? place(mine) : place] = b.dataset.value;
+		if (mine[4]) mine[3] ||= "beat";
+		if (mine[4] === "one") mine.length = 4;                    // the standard is not written: also for older ones
+		if (mine[3] === "beat" && mine.length === 4) mine.length = 3;
+		if (!COMBINED.includes(mine[0]) && mine[1] === "beat") mine.length = 1;
 		round[at] = mine.join("/");
 		changeRound(p, round, at);
 	}
