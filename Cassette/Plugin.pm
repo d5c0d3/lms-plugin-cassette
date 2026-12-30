@@ -61,7 +61,7 @@ use constant NAMESPACE => 'plugin.cassette';
 my $log = Slim::Utils::Log->addLogCategory({
 	category     => 'plugin.cassette',
 	description  => 'PLUGIN_CASSETTE_NAME',
-	defaultLevel => 'WARN',
+	defaultLevel => 'INFO',         # while we work on it (user, 2026-12-30); before: WARN
 });
 
 my $prefs       = preferences(NAMESPACE);

@@ -92,8 +92,16 @@ check("without title: refused", q("cassette", "found", "artist:A") in ("refused"
 l = q("cassette", "finds", 0, 3); check("log: newest first, all of them", l["count"] == 17 and [x["title"] for x in l["finds_loop"]] == ["Silence", "Broken", "Nothing at All"], l)
 l = q("cassette", "finds", 12, 9)["finds_loop"]; check("log: from 12 on, with url and accents", len(l) == 5 and "Die Arzte" == l[0]["artist"] and l[0]["by"] == "Die Ärzte", l)
 check("log: accents as recognised", [x["artist"] for x in q("cassette", "finds", 0, 99)["finds_loop"]].count("Björk") == 1)
+def heard(a, t): return q("cassette", "found", "artist:" + a, "title:" + t, "stream:1")
+n = q("cassette", "finds", 0, 1)["count"]
+r = heard("Roads", "PORTISHEAD"); check("station, wrong way round: library", file(r) == "1.flac" and r["by"] == "Portishead", r)
+l = q("cassette", "finds", 0, 1); check("  logged the right way", l["count"] == n + 1 and (l["finds_loop"][0]["artist"], l["finds_loop"][0]["title"]) == ("PORTISHEAD", "Roads"), l)
+r = heard("Hello", "ADELE"); check("station, wrong way round: Spotify", r.get("url") == "spotify://track:h1", r)
+r = heard("Adele", "Hello"); check("station, right way", r.get("url") == "spotify://track:h1" and r["added"] == 0, r)
+r = heard("JOE Nederland", "Your 80s station"); check("station's own words: none", r == {"src": "none"}, r)
+check("  and not logged", q("cassette", "finds", 0, 1)["count"] == n + 3, n)
 p = [x for x in q("playlists", 0, 99)["playlists_loop"] if x["playlist"] == "Radio finds"]
 t = q("playlists", "tracks", 0, 99, "playlist_id:%s" % p[0]["id"], "tags:u").get("playlisttracks_loop", []) if len(p) == 1 else []
-check("one playlist, 11 songs, titles", len(t) == 11 and "Angels - Remastered" in [x["title"] for x in t], (p, t))
+check("one playlist, 12 songs, titles", len(t) == 12 and "Angels - Remastered" in [x["title"] for x in t], (p, t))
 sys.exit(bad > 0)
 EOF2

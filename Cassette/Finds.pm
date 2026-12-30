@@ -3,11 +3,13 @@ package Plugins::Cassette::Finds;
 # Radio finds (BoomBox repo docs/plans/conversion-ideas.md): a song that was recognised on the radio goes into the playlist
 # "Radio finds", from the user's library if it is there, else from Spotify (Spotty plugin). Every find is logged.
 #
-#   cassette found artist:A title:T [player:ID]
+#   cassette found artist:A title:T [player:ID] [stream:1]
 #       answer: src library | spotify | none (neither has it) | unknown (not in the library, Spotify could not be asked);
 #       with library and spotify also url, name, by (the song that was taken), other (1: another version, a live one or a
 #       remix, say, because the right one is nowhere) and added (0: it was in the playlist already).
 #       player: whose Spotify account to ask; without it that of any connected player.
+#       stream: artist and title are what a web station sends. Some send them the wrong way round (JOE, 2026-12-30), so both
+#       orders are tried; and with src none or unknown nothing is logged: the box then listens and asks again.
 #   cassette finds [START COUNT]
 #       the log, newest first: count, finds_loop (time, artist, title, src, url, name, by, other).
 #
@@ -15,6 +17,7 @@ package Plugins::Cassette::Finds;
 
 use strict;
 
+use Time::HiRes;
 use Unicode::Normalize qw(NFKD);
 
 use Slim::Control::Request;
@@ -105,7 +108,7 @@ sub _library {
 	return [] if !defined $word;
 
 	my $rows = Slim::Schema->dbh->selectall_arrayref( q{
-		SELECT tracks.id, tracks.title, tracks.url, contributors.name
+		SELECT DISTINCT tracks.id, tracks.title, tracks.url, contributors.name
 		FROM tracks
 		JOIN contributor_track ON contributor_track.track = tracks.id
 		JOIN contributors ON contributors.id = contributor_track.contributor
@@ -210,8 +213,13 @@ sub foundQuery {
 		return;
 	}
 
+	my $stream = $request->getParam('stream');
+	my $t0     = Time::HiRes::time();
+	main::INFOLOG && $log->is_info && $log->info( "found: \"$artist\" / \"$title\"" . ( $stream ? ' (from the station)' : '' ) );
+	my @ways = ( [ $artist, $title ], $stream ? [ $title, $artist ] : () );
+
 	my $finish = sub {
-		my ( $src, $song, $other ) = @_;
+		my ( $src, $song, $other, $way ) = @_;
 
 		my $added = $song && _add( $song, $src );
 		my %r = ( src => $src );
@@ -219,35 +227,50 @@ sub foundQuery {
 			%r = ( %r, url => $song->{url}, name => $song->{name}, by => join( ', ', @{ $song->{artists} } ), $other ? ( other => 1 ) : () );
 		}
 
-		my $db = Plugins::Cassette::Beats::_db();
-		my @row = ( $artist, $title, @r{qw(src url name by other)} );
-		utf8::encode($_) for grep { defined } @row;            # the database holds bytes
-		$db && eval {
-			$db->do( 'INSERT INTO finds (time, artist, title, src, url, name, by, other) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', undef,
-				time(), @row );
-			1;
-		} or $log->error( 'cassette found: not logged: ' . ( $@ || 'no database' ) );
+		if ( $song || !$stream ) {
+			my $db  = Plugins::Cassette::Beats::_db();
+			my @row = ( @{ $way || $ways[0] }, @r{qw(src url name by other)} );
+			utf8::encode($_) for grep { defined } @row;            # the database holds bytes
+			$db && eval {
+				$db->do( 'INSERT INTO finds (time, artist, title, src, url, name, by, other) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', undef,
+					time(), @row );
+				1;
+			} or $log->error( 'cassette found: not logged: ' . ( $@ || 'no database' ) );
+		}
+
+		main::INFOLOG && $log->is_info && $log->info( sprintf 'found: %s%s%s, %.1f s', $src,
+			$song ? " \"$r{by}\" / \"$r{name}\" $r{url}" : '',
+			!$song ? '' : !defined $added ? ', NOT in the playlist' : $added ? ', added' : ', in the playlist already',
+			Time::HiRes::time() - $t0 );
 
 		$request->addResult( $_, $r{$_} ) for grep { defined $r{$_} } qw(src url name by other);
 		$request->addResult( 'added', $added ) if defined $added;
 		$request->setStatusDone();
 	};
 
-	my $mine = eval { _library($title) };
-	$log->error("cassette found: library: $@") if !$mine;
-	$mine ||= [];
+	my @mine = map {
+		my $songs = eval { _library( $_->[1] ) };
+		$log->error("cassette found: library: $@") if !$songs;
+		$songs || [];
+	} @ways;
 
-	my $song = _pick( $artist, $title, $mine );
-	return $finish->( 'library', $song ) if $song;
+	for my $n ( 0 .. $#ways ) {
+		my $song = _pick( @{ $ways[$n] }, $mine[$n] );
+		return $finish->( 'library', $song, 0, $ways[$n] ) if $song;
+	}
 
+	main::DEBUGLOG && $log->is_debug && $log->debug( 'found: library has ' . join( ' + ', map { scalar @$_ } @mine ) . ' songs with that word, asking Spotify' );
 	$request->setStatusProcessing();
-	_spotify( scalar $request->getParam('player'), $artist, $title, sub {
+	_spotify( scalar $request->getParam('player'), $artist, $title, sub {      # the same words, so one question for both orders
 		my $theirs = shift;
+		main::DEBUGLOG && $log->is_debug && $log->debug( 'found: Spotify gave ' . ( $theirs ? scalar @$theirs : 'no answer,' ) . ' songs' );
 
 		for my $loose ( 0, 1 ) {
-			for my $from ( $loose ? [ 'library', $mine ] : (), [ 'spotify', $theirs || [] ] ) {
-				my $s = _pick( $artist, $title, $from->[1], $loose );
-				return $finish->( $from->[0], $s, $loose ) if $s;
+			for my $src ( $loose ? 'library' : (), 'spotify' ) {
+				for my $n ( 0 .. $#ways ) {
+					my $song = _pick( @{ $ways[$n] }, $src eq 'library' ? $mine[$n] : $theirs || [], $loose );
+					return $finish->( $src, $song, $loose, $ways[$n] ) if $song;
+				}
 			}
 		}
 		$finish->( $theirs ? 'none' : 'unknown' );
