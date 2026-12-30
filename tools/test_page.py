@@ -100,24 +100,24 @@ try:
         own = "[...document.querySelectorAll('[data-own]')].filter(x => !x.hidden).map(x => x.dataset.own).join()"
         row = "document.querySelectorAll('#effects li')[%d].querySelector('.%s')"
         here = "[...document.querySelectorAll('#effects .fx')].findIndex(b => b.getAttribute('aria-pressed') === 'true')"
-        STD = "bar/album,sparkle/album/near,flow/one,bar/meter"
+        STD = "bar/album,layer-sparkle/album/near,flow/one,bar/meter"
 
         def answers(n):                       # no Pico here: say for it which entry runs
             lyrion("cassette", "state", f"fx:{n}", player=player()["id"])
 
         check("the entries", t.js("[...document.querySelectorAll('#effects .fx span')].map(x => x.innerText.replace('\\n', ' ')).join()"),
-              "Bar Cover,Sparkle Cover,Flow Beats 1 and 3,Bar Meter")
-        for i, name, want in ((0, "Bar", "bar,fromCover"), (1, "Sparkle", "sparkle,fromCover,covers"), (2, "Flow", "flow")):
+              "Bar Cover,Layer + sparkle Cover,Flow Beats 1 and 3,Bar Meter")
+        for i, name, want in ((0, "Bar", "bar,fromCover"), (1, "Layer + sparkle", "combined,fromCover,covers,beat"), (2, "Flow", "flow")):
             t.js(row % (i, "fx") + ".click()")
             time.sleep(0.6)
             check(f"{name} stays while the player has not answered", t.js(here), i)
             answers(i + 1)
             check(f"settings of {name}", (t.js("$('ownName').textContent"), t.js(own)), (name, want))
         t.js("$('add').click()")
-        check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 9)
-        check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 9 + 6 + 3 + 2)     # the five of the combined effects: once one is selected
+        check("choice of effects", t.js("[...document.querySelectorAll('#picker button')].filter(b => b.offsetParent).length"), 8)
+        check("every effect and entry has its ring", t.js("(paint(true), [...document.querySelectorAll('canvas')].filter(x => loops[x.dataset.ring]?.length === FRAMES * 75 && (!x.offsetParent || x.getContext('2d').getImageData(0, 0, x.width, x.height).data.some(v => v))).length)"), 2 + 4 + 8 + 6 + 5 + 2)     # front, entries, choice, bar, combined, flow
         check("its box is well apart from the added ones", t.js("$('picker').getBoundingClientRect().top - $('effects').getBoundingClientRect().bottom > 60"), True)
-        check("each says what it does", t.js("[...document.querySelectorAll('#picker small')].filter(s => s.innerText.length > 20).length"), 9)
+        check("each says what it does", t.js("[...document.querySelectorAll('#picker small')].filter(s => s.innerText.length > 20).length"), 8)
         check("so do the added ones, for a mouse", t.js("[...document.querySelectorAll('.fx')].every(b => b.title.length > 20)"), True)
         check("and the selected one, above its settings", t.js("$('about').innerText"), "Colours run round the ring at the tempo of the music.")
         t.picture("lights-add.png")
@@ -188,20 +188,20 @@ try:
         drag(3, 0, 0)
         check("a quick swipe over the tiles scrolls, the order stays", (player()["lightsRound"], t.js("scrollY > 20")), (was, True))
         drag(0, 3)
-        check("held and dragged to the next row", player()["lightsRound"], "sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm,layer-flow/rainbow/near")
+        check("held and dragged to the next row", player()["lightsRound"], "layer-sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm,layer-flow/rainbow/near")
         check("the page did not scroll with it", t.js("scrollY"), 0)
         drag(5, 0)
         check("dragged to the front, still the running one", (player()["lightsRound"], t.js(here)),
-              ("layer-flow/rainbow/near,sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm", 0))
+              ("layer-flow/rainbow/near,layer-sparkle/album/near,flow/one,bar/meter,bar/album,bar/warm", 0))
         answers(1)
         key = "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '%s', bubbles: true }))"
         t.js(row % (0, "fx") + ".focus(); " + key % "ArrowRight")
         time.sleep(0.6)
-        check("arrow key: one place on", (player()["lightsRound"][:35], t.js(here)), ("sparkle/album/near,layer-flow/rainb", 1))
+        check("arrow key: one place on", (player()["lightsRound"][:35], t.js(here)), ("layer-sparkle/album/near,layer-flow", 1))
         answers(2)
         t.js(key % "ArrowLeft")
         time.sleep(0.6)
-        check("and back, the focus went along", (player()["lightsRound"][:35], t.js(here)), ("layer-flow/rainbow/near,sparkle/alb", 0))
+        check("and back, the focus went along", (player()["lightsRound"][:35], t.js(here)), ("layer-flow/rainbow/near,layer-spark", 0))
         answers(1)
         t.js(row % (1, "fx") + ".click()")
         time.sleep(0.6)
@@ -265,7 +265,7 @@ try:
         time.sleep(1)
         p = player()
         check("the rings are asked for by version, not from an older one in the browser", t.js("[...document.querySelectorAll('[id^=loops-]')].every(s => /[.]js[?]v=[0-9]+[.][0-9]+[.]./.test(s.src))"), True)
-        check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 25), 25)
+        check("the rings take the new speed and movement", t.until("loops === LOOPS['quick-lively'] && Object.keys(loops).length", 25), 23)
         check("settings for all effects", [str(p[k]) for k in ("lightsBright", "lightsMove", "lightsSpeed")], ["20", "lively", "quick"])
         t.js("document.querySelectorAll('.lights [data-std]:not([hidden])').forEach(b => b.click())")
         time.sleep(2)

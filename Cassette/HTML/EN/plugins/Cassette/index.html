@@ -68,6 +68,7 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 .three { grid-template-columns:repeat(3, 1fr) }
 .four { grid-template-columns:repeat(4, 1fr) }
 .five { grid-template-columns:repeat(5, 1fr) }
+@media (max-width:390px) { .five { grid-template-columns:repeat(3, 1fr) } }
 .pick { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:5px 4px; font-size:16px; line-height:1.2; color:var(--soft); border-radius:11px }
 .pick[aria-checked=true] { background:var(--pick); color:var(--text); font-weight:600; box-shadow:inset 0 0 0 2px var(--accent) }
 .pick small { display:block; font-size:14px; font-weight:400 }
@@ -230,15 +231,6 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 		</div>
 	</section>
 
-	<section class="lights" data-own="sparkle">
-		<div class="head"><h3 id="h33">[% "PLUGIN_CASSETTE_PAL" | string %]</h3></div>
-		<div class="choices three rings" role="radiogroup" aria-labelledby="h33" data-opt="sparkle">
-			<button class="pick" role="radio" data-value="album"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_ALBUM" | string %]</button>
-			<button class="pick" role="radio" data-value="lyrion"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_LYRION" | string %]</button>
-			<button class="pick" role="radio" data-value="rainbow"><canvas></canvas>[% "PLUGIN_CASSETTE_PAL_RAINBOW" | string %]</button>
-		</div>
-	</section>
-
 	<section class="lights" data-own="flow">
 		<div class="head"><h3 id="h34">[% "PLUGIN_CASSETTE_ONE" | string %]</h3></div>
 		<div class="choices two rings" role="radiogroup" aria-labelledby="h34" data-opt="flow">
@@ -360,10 +352,10 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 <script>
 "use strict";
 const STANDARD = { albumStyle: "cover", font: "marker", blankAfterStop: "10",
-	lightsRound: "bar/album,sparkle/album/near,flow/one,bar/meter", lightsSpeed: "normal", lightsBright: "10", lightsMove: "normal" };
+	lightsRound: "bar/album,layer-sparkle/album/near,flow/one,bar/meter", lightsSpeed: "normal", lightsBright: "10", lightsMove: "normal" };
 // Entries of the EJECT round: "effect/setting/setting", as in Plugin.pm. Here: how each effect starts when added
 const EFFECTS = {
-	"bar": ["Bar", "/album"], "flow": ["Flow", "/one"], "sparkle": ["Sparkle", "/album/near"], "pulse": ["Pulse", ""], "flash": ["Flash", ""],
+	"bar": ["Bar", "/album"], "flow": ["Flow", "/one"], "pulse": ["Pulse", ""], "flash": ["Flash", ""],
 	"album-glow": ["Album glow", ""], "album-rise": ["Album rise", ""],
 	 "layer-flow": ["Layer + flow", "/album/near"], "layer-sparkle": ["Layer + sparkle", "/album/near"]
 };
@@ -372,7 +364,6 @@ const COMBINED = ["layer-flow", "layer-sparkle"];
 const OWN = {
 	bar: [1, e => e[0] === "bar"],
 	combined: [1, e => COMBINED.includes(e[0])],
-	sparkle: [1, e => e[0] === "sparkle"],
 	flow: [1, e => e[0] === "flow"],
 	fromCover: [0, e => e[1] === "album" || e[0].startsWith("album-")],
 	covers: [2, e => e.length >= 3 && e[1] === "album"],
@@ -384,7 +375,6 @@ const ROUND_MAX = 6;
 const ABOUT = {
 	"bar": "[% "PLUGIN_CASSETTE_ABOUT_BAR" | string | replace('"', '&quot;') %]",
 	"flow": "[% "PLUGIN_CASSETTE_ABOUT_FLOW" | string | replace('"', '&quot;') %]",
-	"sparkle": "[% "PLUGIN_CASSETTE_ABOUT_SPARKLE" | string | replace('"', '&quot;') %]",
 	"pulse": "[% "PLUGIN_CASSETTE_ABOUT_PULSE" | string | replace('"', '&quot;') %]",
 	"flash": "[% "PLUGIN_CASSETTE_ABOUT_FLASH" | string | replace('"', '&quot;') %]",
 	"album-glow": "[% "PLUGIN_CASSETTE_ABOUT_ALBUM_GLOW" | string | replace('"', '&quot;') %]",
