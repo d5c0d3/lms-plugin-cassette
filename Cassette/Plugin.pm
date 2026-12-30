@@ -74,7 +74,7 @@ my %VALUES = (
 	albumStyle     => [qw(cover thumb nowindow)],
 	font           => [qw(marker kalam caveat)],
 	blankAfterStop => [qw(10 1 5 30 0)],      # minutes, 0 = never
-	lightsRound    => ['bar/album,layer-sparkle/album/near,flow/one,bar/meter'],   # others: see _allowedRound
+	lightsRound    => ['bar/album,sparkle/album/near,flow/one,bar/meter'],   # others: see _allowedRound
 	lightsSpeed    => [qw(normal calm quick)],
 	lightsBright   => [ 10, 3 .. 9, 11 .. 25 ],    # %
 	lightsMove     => [qw(normal calm lively)],
@@ -88,6 +88,7 @@ my $COMBINED = [ [qw(album lyrion rainbow warm evening)], [qw(near light)] ];
 my %OPTIONS  = (
 	'bar'           => [ [qw(album lyrion meter rainbow warm evening)] ],
 	'flow'          => [ [qw(one every)] ],
+	'sparkle'       => [ [qw(album lyrion rainbow)], [qw(near light)] ],
 	'layer-flow'    => [ @$COMBINED, [qw(beat plain)], [qw(one two)] ],     # after the first two the rest may be missing (before
 	'layer-sparkle' => [ @$COMBINED, [qw(beat plain)] ],                    # 1.0.0b25): the standard, the first of each
 	'flash'         => [ [qw(beat plain)] ],                                # may be missing, too
@@ -114,13 +115,13 @@ my ( %state, %show, %setcount );
 # Also guards "playerpref plugin.cassette:...", which the applet's menu uses
 $prefs->setValidate( sub { _allowed( $_[0], $_[1] ) }, keys %VALUES );
 
-# beat-flow, beat-sparkle and sparkle went with 1.0.0b25: the layer effects show the beat themselves
+# beat-flow and beat-sparkle went with 1.0.0b25: the layer effects show the beat themselves
 # (all players at once: migrateClient waits until a player connects, and the page shows the others too)
 $prefs->migrate( 1, sub {
 	for my $cprefs ( shift->allClients ) {
 		my $round = $cprefs->get('lightsRound');
 
-		if ( defined $round && $round =~ s{(^|,)(?:beat-|(?=sparkle/))}{$1layer-}g ) {
+		if ( defined $round && $round =~ s{(^|,)beat-}{$1layer-}g ) {
 			$cprefs->set( 'lightsRound', $round );
 		}
 	}

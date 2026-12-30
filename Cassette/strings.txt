@@ -293,6 +293,11 @@ PLUGIN_CASSETTE_ABOUT_FLOW
 	EN	Colours run round the ring at the tempo of the music.
 	NL	Kleuren lopen in het tempo van de muziek de ring rond.
 
+PLUGIN_CASSETTE_ABOUT_SPARKLE
+	DE	Einzelne Lichter funkeln, bei jedem Schlag viele auf einmal.
+	EN	Single lights sparkle, many at once on every beat.
+	NL	Losse lampjes fonkelen, bij elke tel veel tegelijk.
+
 PLUGIN_CASSETTE_ABOUT_PULSE
 	DE	Der ganze Ring schwillt mit langen Tönen an und pulsiert bei lauten, in ruhigen Teilen nur sanft im Takt. Die Farbe wechselt langsam.
 	EN	The whole ring swells with long notes and pulses on loud ones, and only softly with the beat in quiet parts. Its colour changes slowly.

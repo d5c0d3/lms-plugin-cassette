@@ -91,7 +91,7 @@ q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsBright\",\"value:10\"]
 sleep 1
 check "the counter number reaches the applet, once" "$(cat "$H/counted" 2>/dev/null)" 7
 check "the order reaches the applet, once" "$(cat "$H/shown" 2>/dev/null)" 2
-q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsRound\",\"value:bar/album,layer-sparkle/album/near,flow/one,bar/meter\"]]" > /dev/null
+q "[\"\",[\"cassette\",\"set\",\"player:$P\",\"name:lightsRound\",\"value:bar/album,sparkle/album/near,flow/one,bar/meter\"]]" > /dev/null
 U1=file:///tmp/cassette-test-song.flac
 q "[\"\",[\"cassette\",\"setfix\",\"url:$U1\",\"fix:half\"]]" > /dev/null
 q "[\"\",[\"cassette\",\"setbeats\",\"url:$U1\",\"src:madmom\",\"beats:500 400 400 400 400\",\"bar:12341\"]]" > /dev/null
