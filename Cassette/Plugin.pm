@@ -40,6 +40,9 @@ package Plugins::Cassette::Plugin;
 #   cassette found | finds
 #       songs recognised on the radio, into the playlist "Radio finds": see Finds.pm.
 #
+#   cassette presets | setpreset | choices
+#       the preset keys CrO2 and NORMAL: see Presets.pm.
+#
 # The lights (LED rings) need version 2 of the applet and its Pico.
 
 use strict;
@@ -175,6 +178,12 @@ sub initPlugin {
 	require Plugins::Cassette::Finds;
 	Slim::Control::Request::addDispatch( [ 'cassette', 'found' ],     [ 0, 1, 1, \&Plugins::Cassette::Finds::foundQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'finds', '_index', '_quantity' ], [ 0, 1, 1, \&Plugins::Cassette::Finds::findsQuery ] );
+
+	# The preset keys (Presets.pm)
+	require Plugins::Cassette::Presets;
+	Slim::Control::Request::addDispatch( [ 'cassette', 'presets' ],   [ 0, 1, 1, \&Plugins::Cassette::Presets::presetsQuery ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'setpreset' ], [ 0, 0, 1, \&Plugins::Cassette::Presets::setpresetCommand ] );
+	Slim::Control::Request::addDispatch( [ 'cassette', 'choices' ],   [ 0, 1, 1, \&Plugins::Cassette::Presets::choicesQuery ] );
 
 	# Levels that came before a restart: their beats, once Lyrion has settled
 	Slim::Utils::Timers::setTimer( undef, time() + 60, \&Plugins::Cassette::Beats::start );

@@ -18,6 +18,7 @@ sed -i 's#^local ipairs, math, string.*#&\nlocal io = require("io")#' "$U/applet
 sed -i "s#^function again(player)#&\n\tlocal f = io.open(\"$H/corrected\", \"a\"); f:write(player:getId(), \"\\\\n\"); f:close()#" "$U/applets/Cassette/Beats.lua"
 sed -i "s#^function show(n)#&\n\tlocal f = io.open(\"$H/shown\", \"a\"); f:write(n, \"\\\\n\"); f:close()#" "$U/applets/Cassette/Lights.lua"
 cp "$BOX"/art/tape/*.png "$U/applets/Cassette/images/"
+cp "$BOX"/art/clock/dotclock_*.png "$BOX"/art/radio/green_*.png "$U/applets/Cassette/images/"
 cp "$BOX"/art/fonts/*.ttf "$U/applets/Cassette/fonts/"
 ID=02:00:00:00:00:01
 echo 'settings = {setupDone=true,}' > "$U/settings/SetupWelcome.lua"

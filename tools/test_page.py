@@ -2,7 +2,7 @@
 """The page in headless Chromium: taps, what the server then has, pictures.
 
 Needs the test server with a player: tools/test_server.sh tools/test_chain.sh ../BoomBox 25
-Usage: test_page.py OUT_DIR [lights | rest | beat]    only that part (default: all). Side by side: tools/test_all.sh
+Usage: test_page.py OUT_DIR [lights | rest | beat | presets]    only that part (default: all). Side by side: tools/test_all.sh
 """
 import json
 import pathlib
@@ -15,7 +15,7 @@ import urllib.request
 import wave
 
 import browser
-from browser import BASE, INSTANCE, Tab, check, lyrion, player
+from browser import BASE, INSTANCE, OUT, Tab, check, lyrion, player
 
 PART = (sys.argv[2:] or ["all"])[0]
 
@@ -397,6 +397,110 @@ try:
         t.js("$('tab-counter').focus(); $('tab-counter').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))")
         check("arrow keys: on to the beat", t.js(vis), "beat")
 
+    if PART in ("all", "presets"):
+        # a small library: three albums, a playlist, a station
+        lyrion("pref", "language", "EN")
+        music, lists = OUT.resolve() / "music", OUT.resolve() / "playlists"
+        for d in (music, lists):
+            shutil.rmtree(d, ignore_errors=True)
+            d.mkdir()
+        for n, (artist, title, album) in enumerate((("Björk", "Crying", "Debut"), ("Björk", "Aeroplane", "Debut"), ("Portishead", "Roads", "Dummy"), ("Sade", "Jezebel $& <b>", "Best \"Of\" & More"))):
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=60", "-metadata", "artist=" + artist, "-metadata", "title=" + title,
+                            "-metadata", "album=" + album, str(music / f"{n}.flac")], check=True)
+        lyrion("pref", "playlistdir", str(lists)); lyrion("pref", "mediadirs", [str(music)]); lyrion("rescan")
+        for _ in range(80):
+            time.sleep(0.5)
+            try:
+                if lyrion("info", "total", "songs", "?").get("_songs", 0) >= 4 and not lyrion("rescan", "?").get("_rescan"):
+                    break
+            except OSError:
+                pass
+        lyrion("playerpref", "presets", [], player=me)        # an earlier run's
+        while lyrion("favorites", "items", 0, 9).get("count"):
+            lyrion("favorites", "delete", "item_id:0")
+        song = {x["title"]: x["url"] for x in lyrion("songs", 0, 9, "tags:u")["titles_loop"]}
+        new = lyrion("playlists", "new", "name:Party ä")["playlist_id"]
+        for x in ("Roads", "Crying"):
+            lyrion("playlists", "edit", "cmd:add", f"playlist_id:{new}", "url:" + song[x])
+        lyrion("favorites", "add", "url:http://example.invalid/radio", "title:Test FM", "type:audio")
+        lyrion("favorites", "add", "url:spotify:playlist:abc", "title:Not a station", "type:audio")
+
+        def on_key(n):
+            q = lyrion("playerpref", "presets", "?", player=me)["_p2"]
+            return (q[n] or {}) if len(q) > n else {}
+
+        cards = "[...document.querySelectorAll('.preset')].map(c => c.querySelector('b').innerText + '/' + (c.querySelector('.what div > span')?.innerText || '')).join('|')"
+        press = "document.querySelector('[data-key=\"%d\"][data-do=%s]').click()"
+        lyrion("playlist", "clear", player=me)
+        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+        t.until("document.querySelector('#settings')?.hidden === false")
+        t.js("$('tab-presets').click()")
+        check("presets: both empty", t.until(cards, "Empty/|Empty/", 5), "Empty/|Empty/")
+        check("no music: nothing to save", t.js("[...document.querySelectorAll('.preset button')].map(b => +b.disabled).join('')"), "110110")
+        lyrion("playlist", "play", song["Jezebel $& <b>"], player=me)
+        t.until("pre.songs", 1, 6)
+        t.js(press % (1, "song"))
+        check("save the song on an empty key: at once", t.until(cards, "Jezebel $& <b>/Song, Sade|Empty/", 6), "Jezebel $& <b>/Song, Sade|Empty/")
+        check("... it is Lyrion's preset 2", (on_key(1), on_key(2)), ({"URL": song["Jezebel $& <b>"], "text": "Jezebel $& <b>", "type": "audio"}, {}))
+        lyrion("playlistcontrol", "cmd:load", f"playlist_id:{new}", player=me)
+        t.until("pre.songs", 2, 6)
+        t.js(press % (1, "queue"))
+        check("a full key: asks first", (t.js("document.querySelector('.sure').innerText"), on_key(1)["text"]), ("Replace it with the queue that plays now (2 songs)?", "Jezebel $& <b>"))
+        t.picture("presets-sure.png")
+        t.js(press % (1, "cancel"))
+        check("cancel: nothing changed", (t.js("document.querySelectorAll('.sure').length"), on_key(1)["text"]), (0, "Jezebel $& <b>"))
+        t.js(press % (1, "queue")); t.js(press % (1, "replace"))
+        check("the queue, by its playlist's name", t.until(cards, "Party ä/Queue, 2 songs|Empty/", 8), "Party ä/Queue, 2 songs|Empty/")
+        check("... kept as the box does", (on_key(1)["URL"].rsplit("/", 1)[-1], on_key(1)["type"]), ("BoomBox%20Preset%20%231.m3u", "playlist"))
+        lyrion("button", "preset_2.single", player=me)
+        time.sleep(2)
+        check("played with the key: name and songs stay", (t.js(cards), lyrion("status", 0, 9, player=me)["playlist_tracks"]), ("Party ä/Queue, 2 songs|Empty/", 2))
+        lyrion("playlistcontrol", "cmd:load", "album_id:%s" % [a["id"] for a in lyrion("albums", 0, 9)["albums_loop"] if a["album"] == "Debut"][0], player=me)
+        t.until("pre.title === 'Crying' || pre.title === 'Aeroplane'", True, 6)
+        t.js(press % (2, "queue"))
+        check("a queue of one album: the album's name", t.until(cards, "Party ä/Queue, 2 songs|Debut/Queue, 2 songs", 8), "Party ä/Queue, 2 songs|Debut/Queue, 2 songs")
+        # choosing
+        rows = "[...document.querySelectorAll('.row')].map(b => b.innerText.replace('\\n', '/')).sort().join('|')"
+        t.js(press % (2, "choose"))
+        want = 'Best "Of" & More/Sade|Debut/Björk|Dummy/Portishead'
+        check("choose: the albums", t.until(rows, want, 5), want)
+        t.picture("presets-choose.png")
+        t.js("$('find').value = 'porti'; $('find').dispatchEvent(new Event('input', {bubbles: true}))")
+        check("search", t.until(rows, "Dummy/Portishead", 5), "Dummy/Portishead")
+        t.js("$('find').value = ''; document.querySelector('#preKind [data-value=stations]').click()")
+        check("stations: only those", t.until(rows, "Test FM", 5), "Test FM")
+        t.js("document.querySelector('#preKind [data-value=playlists]').click()")
+        check("playlists, without the box's own", t.until(rows, "Party ä", 5), "Party ä")
+        t.js("document.querySelector('.row').click()")
+        check("a full key asks here too", (t.js("document.querySelector('.sure').innerText"), t.js("$('preKeys').hidden")), ("Replace it with “Party ä”?", False))
+        t.js(press % (2, "replace"))
+        check("an existing playlist: its own name", t.until(cards, "Party ä/Queue, 2 songs|Party ä/Playlist, 2 songs", 8), "Party ä/Queue, 2 songs|Party ä/Playlist, 2 songs")
+        t.js(press % (2, "choose")); t.js("document.querySelector('#preKind [data-value=albums]').click()"); t.until(rows, want, 5)
+        t.js("[...document.querySelectorAll('.row')].find(b => b.innerText.startsWith('Best')).click()"); t.js(press % (2, "replace"))
+        want = 'Party ä/Queue, 2 songs|Best "Of" & More/Album, Sade'
+        check("an album", t.until(cards, want, 8), want)
+        t.picture("presets.png")
+        lyrion("button", "preset_3.single", player=me)
+        time.sleep(1.5)
+        check("... the key plays it", [x["title"] for x in lyrion("status", 0, 9, player=me)["playlist_loop"]], ["Jezebel $& <b>"])
+        check("nothing wider than the phone: presets", t.js("document.documentElement.scrollWidth"), 412)
+        def refused(*cmd):
+            try:
+                lyrion("cassette", "setpreset", *cmd)
+                return False
+            except Exception:
+                return True
+        check("nonsense refused", [refused("player:" + me, *c) for c in (("key:3", "what:song"), ("key:1", "what:all"), ("key:1", "what:choice", "url:x", "name:x"))] + [refused("player:1", "key:1", "what:song")], [True] * 4)
+        lyrion("pref", "language", "DE")
+        t.send("Emulation.setDeviceMetricsOverride", width=360, height=900, deviceScaleFactor=2, mobile=True)
+        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+        check("opens with this tab again", t.until("document.querySelector('.preset .key')?.innerText", "CrO2", 8), "CrO2")
+        check("in German, on a narrow phone", (t.js("document.documentElement.scrollWidth"), t.js("[...$('tabs').children].every(b => b.scrollWidth <= b.clientWidth)")), (360, True))
+        t.picture("presets-DE.png")
+        lyrion("pref", "language", "EN")
+        t.send("Emulation.setDeviceMetricsOverride", width=412, height=900, deviceScaleFactor=2, mobile=True)
+        check("no script errors: presets", t.errors, [])
+
     if PART in ("all", "beat"):
         lyrion("pref", "language", "EN")          # an earlier run may have left German
         # the beat of the playing song
@@ -546,7 +650,7 @@ try:
         for url in urls:
             pathlib.Path(urllib.request.url2pathname(url[7:])).unlink()
         t.js("$('tab-beat').focus(); $('tab-beat').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))")
-        check("arrow keys go round the four tabs", t.js(vis), "cassette")
+        check("arrow keys go round the five tabs", t.js(vis), "cassette")
     if PART in ("all", "rest"):
         lyrion("cassette", "set", "player:" + me, "name:counterRadio", "value:zero")
         lyrion("cassette", "state", "fx:1", "lit:1", player=me)
