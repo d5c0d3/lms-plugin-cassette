@@ -833,12 +833,22 @@ PLUGIN_CASSETTE_PRE_NOSTATIONS
 	EN	The radio stations among Lyrion's favourites show here; there are none yet.
 	NL	Hier staan de radiozenders uit de favorieten van Lyrion; er zijn er nog geen.
 
-PLUGIN_CASSETTE_PRE_MORE
-	DE	Die ersten %1 von %2. Suche nach den anderen.
-	EN	The first %1 of %2. Search for the others.
-	NL	De eerste %1 van %2. Zoek naar de andere.
+PLUGIN_CASSETTE_PRE_N_ALBUMS
+	DE	Alben in der Lyrion-Bibliothek: %1
+	EN	Albums in Lyrion's library: %1
+	NL	Albums in de bibliotheek van Lyrion: %1
 
-PLUGIN_CASSETTE_PRE_NEWEST
-	DE	Die %1 neuesten von %2. Suche nach den anderen.
-	EN	The newest %1 of %2. Search for the others.
-	NL	De %1 nieuwste van %2. Zoek naar de andere.
+PLUGIN_CASSETTE_PRE_N_PLAYLISTS
+	DE	Playlists in Lyrion: %1
+	EN	Playlists in Lyrion: %1
+	NL	Playlists in Lyrion: %1
+
+PLUGIN_CASSETTE_PRE_N_STATIONS
+	DE	Radiosender in den Lyrion-Favoriten: %1
+	EN	Radio stations among Lyrion's favourites: %1
+	NL	Radiozenders in de favorieten van Lyrion: %1
+
+PLUGIN_CASSETTE_PRE_N_FOUND
+	DE	Gefunden: %1
+	EN	Found: %1
+	NL	Gevonden: %1

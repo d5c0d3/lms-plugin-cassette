@@ -466,7 +466,12 @@ try:
         check("choose: the albums", t.until(rows, want, 5), want)
         t.picture("presets-choose.png")
         t.js("$('find').value = 'porti'; $('find').dispatchEvent(new Event('input', {bubbles: true}))")
-        check("search", t.until(rows, "Dummy/Portishead", 5), "Dummy/Portishead")
+        check("search by the artist", t.until(rows, "Dummy/Portishead", 5), "Dummy/Portishead")
+        t.js("$('find').value = 'deb bjork'; $('find').dispatchEvent(new Event('input', {bubbles: true}))")
+        check("search, words of both, without the accent", (t.until(rows, "Debut/Björk", 5), t.js("$('preSays').innerText")), ("Debut/Björk", "Found: 1"))
+        lyrion("pref", "browseagelimit", "1")          # Lyrion's limit for "newest" does not count here
+        t.js("$('find').value = ''; $('find').dispatchEvent(new Event('input', {bubbles: true}))")
+        check("all albums again", (t.until(rows, want, 5), t.js("$('preSays').innerText")), (want, "Albums in Lyrion's library: 3"))
         t.js("$('find').value = ''; document.querySelector('#preKind [data-value=stations]').click()")
         check("stations: only those", t.until(rows, "Test FM", 5), "Test FM")
         t.js("document.querySelector('#preKind [data-value=playlists]').click()")
