@@ -173,8 +173,9 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 .inside.light .acts .go { color:#fff }
 .sure { margin:12px 0 0; overflow-wrap:anywhere }
 #find { display:block; width:100%; height:48px; margin:12px 0 6px; padding:0 14px; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:12px }
+#preSays { margin:4px 0 8px }
 #find:focus-visible { outline:3px solid var(--accent); outline-offset:1px }
-.row { display:flex; gap:12px; align-items:center; width:100%; padding:7px 0; text-align:left; line-height:1.25; border-top:1px solid var(--line) }
+.row { content-visibility:auto; contain-intrinsic-height:auto 63px; display:flex; gap:12px; align-items:center; width:100%; padding:7px 0; text-align:left; line-height:1.25; border-top:1px solid var(--line) }
 .row span { overflow-wrap:anywhere }
 .row .cov { width:48px; height:48px }
 .row small { display:block; font-size:14px; color:var(--soft) }
@@ -250,8 +251,8 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 			<button class="pick" role="radio" data-value="stations">[% "PLUGIN_CASSETTE_PRE_STATIONS" | string %]</button>
 		</div>
 		<input id="find" type="search" autocomplete="off" placeholder="[% "PLUGIN_CASSETTE_PRE_SEARCH" | string %]" aria-label="[% "PLUGIN_CASSETTE_PRE_SEARCH" | string %]">
-		<div id="preList"></div>
 		<p class="hint" id="preSays" role="status"></p>
+		<div id="preList"></div>
 	</section>
 	</div>
 
@@ -517,7 +518,7 @@ const COUNTS = { "": "[% "PLUGIN_CASSETTE_COUNT_OK" | string %]", moving: "[% "P
 const SPOTS = { all: "[% "PLUGIN_CASSETTE_SPOTS_ALL" | string | replace('"', '&quot;') %]", open: "[% "PLUGIN_CASSETTE_SPOTS_OPEN" | string | replace('"', '&quot;') %]" };
 const TAP = { go: "[% "PLUGIN_CASSETTE_TAP" | string | replace('"', '&quot;') %]", hint: "[% "PLUGIN_CASSETTE_TAP_HINT" | string | replace('"', '&quot;') %]", on: "[% "PLUGIN_CASSETTE_TAP_ON" | string | replace('"', '&quot;') %]", uneven: "[% "PLUGIN_CASSETTE_TAP_UNEVEN" | string | replace('"', '&quot;') %]", nofit: "[% "PLUGIN_CASSETTE_TAP_NOFIT" | string | replace('"', '&quot;') %]", set: "[% "PLUGIN_CASSETTE_TAP_SET" | string | replace('"', '&quot;') %]", noclock: "[% "PLUGIN_CASSETTE_TAP_NOCLOCK" | string | replace('"', '&quot;') %]" };
 const BEAT = {none: "[% "PLUGIN_CASSETTE_BEAT_NONE" | string | replace('"', '&quot;') %]", idle: "[% "PLUGIN_CASSETTE_BEAT_IDLE" | string | replace('"', '&quot;') %]", madmom: "[% "PLUGIN_CASSETTE_BEAT_MADMOM" | string | replace('"', '&quot;') %]", librosa: "[% "PLUGIN_CASSETTE_BEAT_LIBROSA" | string | replace('"', '&quot;') %]", heard: "[% "PLUGIN_CASSETTE_BEAT_HEARD" | string | replace('"', '&quot;') %]", bpm: "[% "PLUGIN_CASSETTE_BEAT_BPM" | string | replace('"', '&quot;') %]", was: "[% "PLUGIN_CASSETTE_BEAT_WAS" | string | replace('"', '&quot;') %]", count: "[% "PLUGIN_CASSETTE_BEAT_COUNT" | string | replace('"', '&quot;') %]", known: "[% "PLUGIN_CASSETTE_BEAT_KNOWN" | string | replace('"', '&quot;') %]", chosen: "[% "PLUGIN_CASSETTE_BEAT_CHOSEN" | string | replace('"', '&quot;') %]", guess: "[% "PLUGIN_CASSETTE_BEAT_GUESS" | string | replace('"', '&quot;') %]", fixed: "[% "PLUGIN_CASSETTE_BEAT_FIXED" | string | replace('"', '&quot;') %]", stored: "[% "PLUGIN_CASSETTE_BEAT_BY_STORED" | string | replace('"', '&quot;') %]", wait: "[% "PLUGIN_CASSETTE_BEAT_BY_WAIT" | string | replace('"', '&quot;') %]", dropped: "[% "PLUGIN_CASSETTE_BEAT_BY_DROPPED" | string | replace('"', '&quot;') %]", own: "[% "PLUGIN_CASSETTE_BEAT_BY_OWN" | string | replace('"', '&quot;') %]", paused: "[% "PLUGIN_CASSETTE_BEAT_BY_PAUSED" | string | replace('"', '&quot;') %]", off: "[% "PLUGIN_CASSETTE_BEAT_BY_OFF" | string | replace('"', '&quot;') %]", unknown: "[% "PLUGIN_CASSETTE_BEAT_BY_UNKNOWN" | string | replace('"', '&quot;') %]" };
-const PRE = { one: "[% "PLUGIN_CASSETTE_PRE_ONE" | string | replace('"', '&quot;') %]", song: "[% "PLUGIN_CASSETTE_PRE_SONG" | string | replace('"', '&quot;') %]", queue: "[% "PLUGIN_CASSETTE_PRE_QUEUE" | string | replace('"', '&quot;') %]", choose: "[% "PLUGIN_CASSETTE_PRE_CHOOSE" | string | replace('"', '&quot;') %]", empty: "[% "PLUGIN_CASSETTE_PRE_EMPTY" | string | replace('"', '&quot;') %]", songs: "[% "PLUGIN_CASSETTE_PRE_SONGS" | string | replace('"', '&quot;') %]", songs1: "[% "PLUGIN_CASSETTE_PRE_SONGS_1" | string | replace('"', '&quot;') %]", sure: "[% "PLUGIN_CASSETTE_PRE_SURE" | string | replace('"', '&quot;') %]", sureQueue: "[% "PLUGIN_CASSETTE_PRE_SURE_QUEUE" | string | replace('"', '&quot;') %]", replace: "[% "PLUGIN_CASSETTE_PRE_REPLACE" | string | replace('"', '&quot;') %]", cancel: "[% "PLUGIN_CASSETTE_PRE_CANCEL" | string | replace('"', '&quot;') %]", saving: "[% "PLUGIN_CASSETTE_PRE_SAVING" | string | replace('"', '&quot;') %]", for_: "[% "PLUGIN_CASSETTE_PRE_FOR" | string | replace('"', '&quot;') %]", nothing: "[% "PLUGIN_CASSETTE_PRE_NOTHING" | string | replace('"', '&quot;') %]", noStations: "[% "PLUGIN_CASSETTE_PRE_NOSTATIONS" | string | replace('"', '&quot;') %]", more: "[% "PLUGIN_CASSETTE_PRE_MORE" | string | replace('"', '&quot;') %]", newest: "[% "PLUGIN_CASSETTE_PRE_NEWEST" | string | replace('"', '&quot;') %]",
+const PRE = { one: "[% "PLUGIN_CASSETTE_PRE_ONE" | string | replace('"', '&quot;') %]", song: "[% "PLUGIN_CASSETTE_PRE_SONG" | string | replace('"', '&quot;') %]", queue: "[% "PLUGIN_CASSETTE_PRE_QUEUE" | string | replace('"', '&quot;') %]", choose: "[% "PLUGIN_CASSETTE_PRE_CHOOSE" | string | replace('"', '&quot;') %]", empty: "[% "PLUGIN_CASSETTE_PRE_EMPTY" | string | replace('"', '&quot;') %]", songs: "[% "PLUGIN_CASSETTE_PRE_SONGS" | string | replace('"', '&quot;') %]", songs1: "[% "PLUGIN_CASSETTE_PRE_SONGS_1" | string | replace('"', '&quot;') %]", sure: "[% "PLUGIN_CASSETTE_PRE_SURE" | string | replace('"', '&quot;') %]", sureQueue: "[% "PLUGIN_CASSETTE_PRE_SURE_QUEUE" | string | replace('"', '&quot;') %]", replace: "[% "PLUGIN_CASSETTE_PRE_REPLACE" | string | replace('"', '&quot;') %]", cancel: "[% "PLUGIN_CASSETTE_PRE_CANCEL" | string | replace('"', '&quot;') %]", saving: "[% "PLUGIN_CASSETTE_PRE_SAVING" | string | replace('"', '&quot;') %]", for_: "[% "PLUGIN_CASSETTE_PRE_FOR" | string | replace('"', '&quot;') %]", nothing: "[% "PLUGIN_CASSETTE_PRE_NOTHING" | string | replace('"', '&quot;') %]", noStations: "[% "PLUGIN_CASSETTE_PRE_NOSTATIONS" | string | replace('"', '&quot;') %]", albums: "[% "PLUGIN_CASSETTE_PRE_N_ALBUMS" | string | replace('"', '&quot;') %]", playlists: "[% "PLUGIN_CASSETTE_PRE_N_PLAYLISTS" | string | replace('"', '&quot;') %]", stations: "[% "PLUGIN_CASSETTE_PRE_N_STATIONS" | string | replace('"', '&quot;') %]", found: "[% "PLUGIN_CASSETTE_PRE_N_FOUND" | string | replace('"', '&quot;') %]",
 	kinds: { queue: "[% "PLUGIN_CASSETTE_PRE_K_QUEUE" | string | replace('"', '&quot;') %]", playlist: "[% "PLUGIN_CASSETTE_PRE_K_PLAYLIST" | string | replace('"', '&quot;') %]", album: "[% "PLUGIN_CASSETTE_PRE_K_ALBUM" | string | replace('"', '&quot;') %]", song: "[% "PLUGIN_CASSETTE_PRE_K_SONG" | string | replace('"', '&quot;') %]", station: "[% "PLUGIN_CASSETTE_PRE_K_STATION" | string | replace('"', '&quot;') %]" } };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
@@ -844,7 +845,7 @@ async function list() {
 		return b;
 	}));
 	$("preSays").textContent = !all.length ? (kind === "stations" && !search ? PRE.noStations : PRE.nothing)
-		: r.count > all.length ? (kind === "albums" && !search ? PRE.newest : PRE.more).replace("%1", all.length).replace("%2", r.count) : "";
+		: (search ? PRE.found : PRE[kind]).replace("%1", r.count);
 }
 $("preBack").addEventListener("click", () => choose(null));
 $("preKind").addEventListener("click", e => {

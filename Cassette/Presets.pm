@@ -14,7 +14,9 @@ package Plugins::Cassette::Presets;
 #       save one from the list below. A playlist is not copied: the preset follows it.
 #   cassette choices kind:albums|playlists|stations [search:WORDS]
 #       to choose from: choices_loop with name, url and, if known, by, cover;
-#       count: all that fit. Without words the newest albums come first.
+#       count: how many. All of them, or those with every word in the name or the
+#       artist: albums of the library, Lyrion's playlists, radio stations among
+#       Lyrion's favourites.
 #
 # Own commands and not Lyrion's "jivefavorites set_preset": that one shows
 # "Preset 2" on the box, for the key that is #1 there.
@@ -34,7 +36,6 @@ use Slim::Utils::Prefs;
 use Slim::Utils::Prefs::Client;
 
 use constant LIST => 'BoomBox Preset #';
-use constant MOST => 60;          # choices in one answer
 
 my $log   = logger('plugin.cassette');
 my $prefs = preferences('server');
@@ -224,12 +225,12 @@ sub choicesQuery {
 	my $kind   = $request->getParam('kind')   // '';
 	my $search = $request->getParam('search') // '';
 	$search =~ s/^\s+|\s+$//g;
-	my ( @all, $count );
+	my @all;
 
 	if ( $kind eq 'albums' ) {
-		my $r = _ask( undef, 'albums', 0, MOST, 'tags:laj', length $search ? "search:$search" : 'sort:new' );
+		# not Lyrion's own search: it knows the titles only; and its "newest" stops at a number set in Lyrion
+		my $r = _ask( undef, 'albums', 0, 99999, 'tags:laj' );
 		@all = map { { name => $_->{album}, by => $_->{artist}, url => $_->{favorites_url}, cover => _picture($_) } } @{ $r->{albums_loop} || [] };
-		$count = $r->{count};
 	}
 	elsif ( $kind eq 'playlists' ) {
 		@all = map { { name => $_->{playlist}, url => $_->{url} } } grep { ( $_->{url} || '' ) !~ $QUEUE }
@@ -244,17 +245,17 @@ sub choicesQuery {
 		return;
 	}
 
-	if ( !defined $count ) {
-		for my $word ( split /\s+/, lc $search ) {
-			@all = grep { index( lc $_->{name}, $word ) >= 0 } @all;
-		}
-		$count = @all;
-		splice @all, MOST if @all > MOST && length $search;
+	@all = grep { length( $_->{url} // '' ) && length( $_->{name} // '' ) } @all;
+	if ( my @words = grep { length } map { Plugins::Cassette::Finds::_plain($_) } split /\s+/, $search ) {
+		@all = grep {
+			my $text = join ' ', map { Plugins::Cassette::Finds::_plain($_) } split /\s+/, $_->{name} . ' ' . ( $_->{by} // '' );
+			!grep { index( $text, $_ ) < 0 } @words;
+		} @all;
 	}
 
-	$request->addResult( 'count', $count );
+	$request->addResult( 'count', scalar @all );
 	my $n = 0;
-	for my $c ( grep { length( $_->{url} // '' ) && length( $_->{name} // '' ) } @all ) {
+	for my $c (@all) {
 		$request->addResultLoop( 'choices_loop', $n, $_, $c->{$_} ) for grep { defined $c->{$_} } sort keys %$c;
 		$n++;
 	}
