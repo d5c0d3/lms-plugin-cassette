@@ -1,6 +1,6 @@
 #!/bin/sh
-# The chain test and the page test, the page's three parts side by side, each with its own server and player.
-#   tools/test_all.sh OUT_DIR [APPLET_REPO]    logs and pictures in OUT_DIR; about a minute; three SqueezePlay windows open
+# The chain test and the page test, the page's four parts side by side, each with its own server and player.
+#   tools/test_all.sh OUT_DIR [APPLET_REPO]    logs and pictures in OUT_DIR; about a minute; four SqueezePlay windows open
 set -eu
 cd "$(dirname "$0")/.."
 OUT=${1:?usage: tools/test_all.sh OUT_DIR [APPLET_REPO]}
@@ -23,5 +23,6 @@ part() {
 part 0 rest & A=$!
 part 1 beat & B=$!
 part 2 lights & L=$!
-r=0; wait $A || r=1; wait $B || r=1; wait $L || r=1
+part 3 presets & P=$!
+r=0; wait $A || r=1; wait $B || r=1; wait $L || r=1; wait $P || r=1
 exit $r

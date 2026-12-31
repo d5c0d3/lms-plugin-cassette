@@ -156,6 +156,29 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 .inside.light #countSet { color:#fff }
 #countSet:disabled { opacity:.4; cursor:default }
 #countNot { margin-left:-8px; color:var(--soft) }
+/* the preset keys */
+.preset { padding:12px; margin-top:10px; background:var(--card); border-radius:14px }
+.what { display:flex; gap:12px; align-items:center }
+.what > div { flex:1; line-height:1.25 }
+.what small, .what b, .what div > span { display:block; overflow-wrap:anywhere }
+.what small { font-size:14px; color:var(--soft) }
+.what b { font-size:18px; font-weight:600 }
+.what div > span { font-size:15px; color:var(--soft) }
+.cov { flex:none; width:64px; height:64px; border-radius:6px; object-fit:cover; background:var(--pick) }
+.key { display:inline-block; margin-left:5px; padding:0 7px; font-size:13px; font-weight:600; line-height:20px; color:#17191a; background:#cfd2d4; border-radius:4px; vertical-align:1px }
+.acts { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; margin-top:12px }
+.acts button { padding:4px; font-size:15px; line-height:1.15; background:var(--pick); border-radius:10px }
+.acts button:disabled { opacity:.45; cursor:default }
+.acts .go { color:#0e0d12; font-weight:600; background:var(--accent) }
+.inside.light .acts .go { color:#fff }
+.sure { margin:12px 0 0; overflow-wrap:anywhere }
+#find { display:block; width:100%; height:48px; margin:12px 0 6px; padding:0 14px; font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:12px }
+#find:focus-visible { outline:3px solid var(--accent); outline-offset:1px }
+.row { display:flex; gap:12px; align-items:center; width:100%; padding:7px 0; text-align:left; line-height:1.25; border-top:1px solid var(--line) }
+.row span { overflow-wrap:anywhere }
+.row .cov { width:48px; height:48px }
+.row small { display:block; font-size:14px; color:var(--soft) }
+@media (max-width:400px) { #tabs button { font-size:15px } }
 #note { position:fixed; left:16px; right:16px; bottom:16px; max-width:528px; margin:auto; padding:14px 16px; background:var(--card); color:var(--warn); border:1px solid var(--warn); border-radius:10px }
 </style>
 </head>
@@ -176,7 +199,7 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 	<p id="empty" hidden>[% "PLUGIN_CASSETTE_NONE" | string %]</p>
 
 	<div id="settings" hidden>
-	<div id="tabs" role="tablist"><button role="tab" id="tab-cassette" aria-controls="cassette" data-tab="cassette">[% "PLUGIN_CASSETTE_NAME" | string %]</button><button role="tab" id="tab-lights" aria-controls="lights" data-tab="lights">[% "PLUGIN_CASSETTE_LIGHTS" | string %]</button><button role="tab" id="tab-counter" aria-controls="counter" data-tab="counter">[% "PLUGIN_CASSETTE_COUNTER" | string %]</button><button role="tab" id="tab-beat" aria-controls="beat" data-tab="beat">[% "PLUGIN_CASSETTE_BEAT" | string %]</button></div>
+	<div id="tabs" role="tablist"><button role="tab" id="tab-cassette" aria-controls="cassette" data-tab="cassette">[% "PLUGIN_CASSETTE_NAME" | string %]</button><button role="tab" id="tab-presets" aria-controls="presets" data-tab="presets">[% "PLUGIN_CASSETTE_PRESETS" | string %]</button><button role="tab" id="tab-lights" aria-controls="lights" data-tab="lights">[% "PLUGIN_CASSETTE_LIGHTS" | string %]</button><button role="tab" id="tab-counter" aria-controls="counter" data-tab="counter">[% "PLUGIN_CASSETTE_COUNTER" | string %]</button><button role="tab" id="tab-beat" aria-controls="beat" data-tab="beat">[% "PLUGIN_CASSETTE_BEAT" | string %]</button></div>
 	<div id="cassette" role="tabpanel" aria-labelledby="tab-cassette">
 	<section>
 		<div class="head"><h2 id="h1">[% "PLUGIN_CASSETTE_ALBUMS" | string %]</h2><button class="std" data-std="albumStyle">[% "PLUGIN_CASSETTE_STANDARD" | string %]</button></div>
@@ -210,6 +233,25 @@ h3 { font-size:16px; font-weight:500; color:var(--soft); margin:0 }
 			[% END %]<button class="pick" role="radio" data-value="0">[% "PLUGIN_CASSETTE_ALWAYS" | string %]</button>
 		</div>
 		<p class="hint">[% "PLUGIN_CASSETTE_AFTER" | string %]</p>
+	</section>
+	</div>
+
+	<div id="presets" role="tabpanel" aria-labelledby="tab-presets" hidden>
+	<section id="preKeys">
+		<div class="head"><h2>[% "PLUGIN_CASSETTE_PRE_KEYS" | string %]</h2></div>
+		<div id="preCards"></div>
+		<p class="hint">[% "PLUGIN_CASSETTE_PRE_HINT" | string %]</p>
+	</section>
+	<section id="preChoose" hidden>
+		<div class="head"><h2 id="h60"><span></span> <span class="key"></span></h2><button class="std" id="preBack">[% "PLUGIN_CASSETTE_PRE_CANCEL" | string %]</button></div>
+		<div class="choices three" id="preKind" role="radiogroup" aria-labelledby="h60">
+			<button class="pick" role="radio" data-value="albums">[% "PLUGIN_CASSETTE_ALBUMS" | string %]</button>
+			<button class="pick" role="radio" data-value="playlists">[% "PLUGIN_CASSETTE_PRE_PLAYLISTS" | string %]</button>
+			<button class="pick" role="radio" data-value="stations">[% "PLUGIN_CASSETTE_PRE_STATIONS" | string %]</button>
+		</div>
+		<input id="find" type="search" autocomplete="off" placeholder="[% "PLUGIN_CASSETTE_PRE_SEARCH" | string %]" aria-label="[% "PLUGIN_CASSETTE_PRE_SEARCH" | string %]">
+		<div id="preList"></div>
+		<p class="hint" id="preSays" role="status"></p>
 	</section>
 	</div>
 
@@ -475,6 +517,8 @@ const COUNTS = { "": "[% "PLUGIN_CASSETTE_COUNT_OK" | string %]", moving: "[% "P
 const SPOTS = { all: "[% "PLUGIN_CASSETTE_SPOTS_ALL" | string | replace('"', '&quot;') %]", open: "[% "PLUGIN_CASSETTE_SPOTS_OPEN" | string | replace('"', '&quot;') %]" };
 const TAP = { go: "[% "PLUGIN_CASSETTE_TAP" | string | replace('"', '&quot;') %]", hint: "[% "PLUGIN_CASSETTE_TAP_HINT" | string | replace('"', '&quot;') %]", on: "[% "PLUGIN_CASSETTE_TAP_ON" | string | replace('"', '&quot;') %]", uneven: "[% "PLUGIN_CASSETTE_TAP_UNEVEN" | string | replace('"', '&quot;') %]", nofit: "[% "PLUGIN_CASSETTE_TAP_NOFIT" | string | replace('"', '&quot;') %]", set: "[% "PLUGIN_CASSETTE_TAP_SET" | string | replace('"', '&quot;') %]", noclock: "[% "PLUGIN_CASSETTE_TAP_NOCLOCK" | string | replace('"', '&quot;') %]" };
 const BEAT = {none: "[% "PLUGIN_CASSETTE_BEAT_NONE" | string | replace('"', '&quot;') %]", idle: "[% "PLUGIN_CASSETTE_BEAT_IDLE" | string | replace('"', '&quot;') %]", madmom: "[% "PLUGIN_CASSETTE_BEAT_MADMOM" | string | replace('"', '&quot;') %]", librosa: "[% "PLUGIN_CASSETTE_BEAT_LIBROSA" | string | replace('"', '&quot;') %]", heard: "[% "PLUGIN_CASSETTE_BEAT_HEARD" | string | replace('"', '&quot;') %]", bpm: "[% "PLUGIN_CASSETTE_BEAT_BPM" | string | replace('"', '&quot;') %]", was: "[% "PLUGIN_CASSETTE_BEAT_WAS" | string | replace('"', '&quot;') %]", count: "[% "PLUGIN_CASSETTE_BEAT_COUNT" | string | replace('"', '&quot;') %]", known: "[% "PLUGIN_CASSETTE_BEAT_KNOWN" | string | replace('"', '&quot;') %]", chosen: "[% "PLUGIN_CASSETTE_BEAT_CHOSEN" | string | replace('"', '&quot;') %]", guess: "[% "PLUGIN_CASSETTE_BEAT_GUESS" | string | replace('"', '&quot;') %]", fixed: "[% "PLUGIN_CASSETTE_BEAT_FIXED" | string | replace('"', '&quot;') %]", stored: "[% "PLUGIN_CASSETTE_BEAT_BY_STORED" | string | replace('"', '&quot;') %]", wait: "[% "PLUGIN_CASSETTE_BEAT_BY_WAIT" | string | replace('"', '&quot;') %]", dropped: "[% "PLUGIN_CASSETTE_BEAT_BY_DROPPED" | string | replace('"', '&quot;') %]", own: "[% "PLUGIN_CASSETTE_BEAT_BY_OWN" | string | replace('"', '&quot;') %]", paused: "[% "PLUGIN_CASSETTE_BEAT_BY_PAUSED" | string | replace('"', '&quot;') %]", off: "[% "PLUGIN_CASSETTE_BEAT_BY_OFF" | string | replace('"', '&quot;') %]", unknown: "[% "PLUGIN_CASSETTE_BEAT_BY_UNKNOWN" | string | replace('"', '&quot;') %]" };
+const PRE = { one: "[% "PLUGIN_CASSETTE_PRE_ONE" | string | replace('"', '&quot;') %]", song: "[% "PLUGIN_CASSETTE_PRE_SONG" | string | replace('"', '&quot;') %]", queue: "[% "PLUGIN_CASSETTE_PRE_QUEUE" | string | replace('"', '&quot;') %]", choose: "[% "PLUGIN_CASSETTE_PRE_CHOOSE" | string | replace('"', '&quot;') %]", empty: "[% "PLUGIN_CASSETTE_PRE_EMPTY" | string | replace('"', '&quot;') %]", songs: "[% "PLUGIN_CASSETTE_PRE_SONGS" | string | replace('"', '&quot;') %]", songs1: "[% "PLUGIN_CASSETTE_PRE_SONGS_1" | string | replace('"', '&quot;') %]", sure: "[% "PLUGIN_CASSETTE_PRE_SURE" | string | replace('"', '&quot;') %]", sureQueue: "[% "PLUGIN_CASSETTE_PRE_SURE_QUEUE" | string | replace('"', '&quot;') %]", replace: "[% "PLUGIN_CASSETTE_PRE_REPLACE" | string | replace('"', '&quot;') %]", cancel: "[% "PLUGIN_CASSETTE_PRE_CANCEL" | string | replace('"', '&quot;') %]", saving: "[% "PLUGIN_CASSETTE_PRE_SAVING" | string | replace('"', '&quot;') %]", for_: "[% "PLUGIN_CASSETTE_PRE_FOR" | string | replace('"', '&quot;') %]", nothing: "[% "PLUGIN_CASSETTE_PRE_NOTHING" | string | replace('"', '&quot;') %]", noStations: "[% "PLUGIN_CASSETTE_PRE_NOSTATIONS" | string | replace('"', '&quot;') %]", more: "[% "PLUGIN_CASSETTE_PRE_MORE" | string | replace('"', '&quot;') %]", newest: "[% "PLUGIN_CASSETTE_PRE_NEWEST" | string | replace('"', '&quot;') %]",
+	kinds: { queue: "[% "PLUGIN_CASSETTE_PRE_K_QUEUE" | string | replace('"', '&quot;') %]", playlist: "[% "PLUGIN_CASSETTE_PRE_K_PLAYLIST" | string | replace('"', '&quot;') %]", album: "[% "PLUGIN_CASSETTE_PRE_K_ALBUM" | string | replace('"', '&quot;') %]", song: "[% "PLUGIN_CASSETTE_PRE_K_SONG" | string | replace('"', '&quot;') %]", station: "[% "PLUGIN_CASSETTE_PRE_K_STATION" | string | replace('"', '&quot;') %]" } };
 const $ = id => document.getElementById(id);
 let players = [], current = new URLSearchParams(location.search).get("id");
 let sends = 0;               // taps so far: an answer asked for before one is old
@@ -556,11 +600,13 @@ function show() {
 	$("players").replaceChildren(...players.map(x => new Option(x.name, x.id, false, x.id === current)));
 	const hasLights = p.applet >= 2;     // older ones do not know the lights
 	$("tabs").hidden = !hasLights;
+	$("tab-presets").hidden = p.applet < 13;                  // nor the preset keys as they are now
 	$("tab-counter").hidden = p.applet < 3;                    // nor the counter
 	$("tab-beat").hidden = p.applet < 4;                       // nor corrected beats
 	openTab(hasLights && !$("tab-" + tab).hidden ? tab : "cassette");
 	if (p.applet >= 3) counter(p);
 	beat(p);
+	presets(p);
 	const dark = !p.connected || String(p.lit) === "0";        // switched off, or its rings are
 	$("box").className = (hasLights ? "" : "plain ") + (dark ? "off" : "");
 	const style = document.querySelector(`[data-name=albumStyle] [data-value="${CSS.escape(p.albumStyle)}"] svg`);
@@ -655,7 +701,7 @@ $("countSet").addEventListener("click", () => {
 
 // The tabs; the last one used opens again on this phone
 let tab = "cassette";
-try { tab = { lights: "lights", counter: "counter", beat: "beat" }[localStorage.getItem("cassetteTab")] || "cassette"; } catch (e) { /* storage blocked */ }
+try { tab = { presets: "presets", lights: "lights", counter: "counter", beat: "beat" }[localStorage.getItem("cassetteTab")] || "cassette"; } catch (e) { /* storage blocked */ }
 function openTab(name) {
 	for (const b of $("tabs").children) {
 		b.setAttribute("aria-selected", b.dataset.tab === name);
@@ -668,7 +714,146 @@ function chooseTab(name) {
 	try { localStorage.setItem("cassetteTab", name); } catch (e) { /* storage blocked */ }
 	openTab(name);
 	if (name === "beat") loadSong();
+	if (name === "presets") loadPresets();
 }
+
+// The preset keys (Presets.pm). pre: the last answer, of is the player it is about;
+// asking: { key, what, name, url }, waits for "Replace"; saving: the key being saved
+const KEYS = { 1: "CrO2", 2: "NORMAL" };
+let pre = null, asking = null, saving = 0, preDrawn = "";
+const songsText = n => +n === 1 ? PRE.songs1 : PRE.songs.replace("%1", n);
+const fill = (text, by) => text.replace("%1", () => by);            // a name may hold "$&"
+function picture(url) {
+	const img = make("img", "cov");
+	img.alt = "";
+	img.loading = "lazy";
+	const none = "[% webroot %]plugins/Cassette/html/icon.svg";
+	img.onerror = () => { img.onerror = null; img.src = none; };
+	img.src = url ? (/^(https?:|\/)/.test(url) ? url : "/" + url) : none;
+	return img;
+}
+function presets(p) {
+	const r = pre && pre.of === p.id ? pre : null;
+	if (choosing && choosing.of !== p.id) choose(null);
+	if (asking && asking.of !== p.id) asking = null;
+	const state = JSON.stringify([r, asking, saving]);
+	if (state === preDrawn) return;
+	preDrawn = state;
+	const had = document.activeElement?.closest("#preCards") ? [document.activeElement.dataset.key, document.activeElement.dataset.do] : null;
+	$("preCards").replaceChildren(...(r ? r.presets_loop || [] : []).map(x => {
+		const card = make("div", "preset"), what = make("div", "what"), text = make("div"), top = make("small", "", `${PRE.one} #${x.key} `);
+		top.append(make("span", "key", KEYS[x.key]));
+		text.append(top, make("b", "", x.name || PRE.empty));
+		if (x.kind) text.append(make("span", "", [PRE.kinds[x.kind], x.songs ? songsText(x.songs) : x.by].filter(Boolean).join(", ")));
+		what.append(picture(x.cover), text);
+		card.append(what);
+		const acts = make("div", "acts"), button = (act, label, off, cls = "") => {
+			const b = make("button", cls, label);
+			b.dataset.do = act; b.dataset.key = x.key; b.disabled = !!off;
+			acts.append(b);
+		};
+		if (saving === +x.key) card.append(make("p", "sure", PRE.saving));
+		else if (asking && asking.key === +x.key) {
+			card.append(make("p", "sure", asking.what === "queue" ? fill(PRE.sureQueue, songsText(r.songs)) : fill(PRE.sure, asking.name)));
+			button("replace", PRE.replace, false, "go");
+			button("cancel", PRE.cancel);
+		} else {
+			button("song", PRE.song, !r.songs || !r.title || saving);
+			button("queue", PRE.queue, !r.songs || saving);
+			button("choose", PRE.choose, saving);
+		}
+		if (acts.children.length) card.append(acts);
+		return card;
+	}));
+	if (had) ($("preCards").querySelector(`[data-key="${had[0]}"][data-do="${had[1]}"]`) || $("preCards").querySelector(`[data-key="${had[0]}"]`))?.focus();
+}
+async function loadPresets() {
+	const p = player(), at = sends;
+	if (!p || p.applet < 13 || saving) return;
+	try {
+		const r = await ask(["cassette", "presets", "player:" + p.id]);
+		if (sending || at !== sends || p.id !== current) return;
+		// the question names the song it was asked about; with another one playing it is out of date
+		if (asking && (asking.what === "song" && asking.name !== r.title || asking.what === "queue" && !r.songs)) asking = null;
+		pre = { ...r, of: p.id };
+		presets(p);
+	} catch (e) { /* load() says so */ }
+}
+async function savePreset({ key, what, name, url }) {
+	const p = player();
+	asking = null;
+	saving = key;
+	sends++;
+	presets(p); note();
+	let ok = true;
+	try { await ask(["cassette", "setpreset", "player:" + p.id, "key:" + key, "what:" + what, ...(url ? ["url:" + url, "name:" + name] : [])]); } catch (e) { ok = false; }
+	saving = 0;
+	await loadPresets();
+	const q = player();
+	if (q) presets(q);
+	if (!ok) note("notsaved");
+}
+// An empty preset is filled at once, a full one after a question
+function want(order) {
+	const p = player();
+	if (!p || !pre || pre.of !== p.id) return;
+	if (!pre.presets_loop[order.key - 1].name) return savePreset(order);
+	asking = { ...order, of: p.id };
+	presets(p);
+}
+$("preCards").addEventListener("click", e => {
+	const b = e.target.closest("button"), p = player();
+	if (!b || !p) return;
+	const key = +b.dataset.key, act = b.dataset.do;
+	if (act === "replace") { if (asking) savePreset(asking); }
+	else if (act === "cancel") { asking = null; presets(p); }
+	else if (act === "choose") { asking = null; choose(key); }
+	else want({ key, what: act, name: act === "song" ? pre.title : "" });
+});
+
+// Choosing an album, a playlist or a station for a key. choosing: { key, of }
+let choosing = null, kind = "albums", listed = 0, typing;
+function choose(key) {
+	choosing = key ? { key, of: current } : null;
+	$("preKeys").hidden = !!key;
+	$("preChoose").hidden = !key;
+	if (!key) return;
+	$("h60").firstChild.textContent = PRE.for_.replace("%1", key);
+	$("h60").lastChild.textContent = KEYS[key];
+	$("find").value = "";
+	list();
+	$("tabs").scrollIntoView({ block: "nearest" });
+}
+async function list() {
+	const mine = ++listed, search = $("find").value.trim();
+	check($("preKind"), kind);
+	let r;
+	try { r = await ask(["cassette", "choices", "kind:" + kind, "search:" + search]); } catch (e) { return mine === listed && note("noserver"); }
+	if (mine !== listed) return;
+	const all = r.choices_loop || [];
+	$("preList").replaceChildren(...all.map(c => {
+		const b = make("button", "row"), text = make("span", "", c.name);
+		if (c.by) text.append(make("small", "", c.by));
+		b.append(picture(c.cover), text);
+		b.onclick = () => {
+			const key = choosing.key;
+			choose(null);
+			want({ key, what: "choice", name: c.name, url: c.url });
+			$("preCards").querySelector(`[data-key="${key}"]`)?.focus();
+		};
+		return b;
+	}));
+	$("preSays").textContent = !all.length ? (kind === "stations" && !search ? PRE.noStations : PRE.nothing)
+		: r.count > all.length ? (kind === "albums" && !search ? PRE.newest : PRE.more).replace("%1", all.length).replace("%2", r.count) : "";
+}
+$("preBack").addEventListener("click", () => choose(null));
+$("preKind").addEventListener("click", e => {
+	const b = e.target.closest(".pick");
+	if (!b || b.dataset.value === kind) return;
+	kind = b.dataset.value;
+	list();
+});
+$("find").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(list, 250); });
 
 // The beats of the song that plays, stored before (Beats.pm), and the user's correction.
 // song: the last answer, of is the player it is about
@@ -1199,6 +1384,7 @@ async function load() {
 		show();
 		spotCount();
 		if (tab === "beat") loadSong();
+		if (tab === "presets") loadPresets();
 	} catch (e) { note("noserver"); }
 }
 
