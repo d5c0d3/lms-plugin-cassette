@@ -11,12 +11,8 @@ package Plugins::Cassette::Presets;
 #   cassette setpreset player:ID key:1|2 what:song|queue
 #       save the playing song, or the whole queue, as the keys of the box do.
 #   cassette setpreset player:ID key:1|2 what:choice url:URL name:NAME
-#       save one from the list below. A playlist is not copied: the preset follows it.
-#   cassette choices kind:albums|playlists|stations [search:WORDS]
-#       to choose from: choices_loop with name, url and, if known, by, cover;
-#       count: how many. All of them, or those with every word in the name or the
-#       artist: albums of the library, Lyrion's playlists, radio stations among
-#       Lyrion's favourites.
+#       save what was chosen in Material Skin's browsing (html/material.js).
+#       A playlist is not copied: the preset follows it.
 #
 # Own commands and not Lyrion's "jivefavorites set_preset": that one shows
 # "Preset 2" on the box, for the key that is #1 there.
@@ -199,66 +195,6 @@ sub setpresetCommand {
 	$presets[$key] = { URL => $url, text => $text, type => $url =~ /\A(?:db|file):/ && _kind( { URL => $url } ) ne 'song' ? 'playlist' : 'audio' };
 	Slim::Utils::Prefs::Client->new( $prefs, $id )->set( 'presets', \@presets );
 
-	$request->setStatusDone();
-}
-
-# The radio stations among Lyrion's favourites, folders included
-sub _stations {
-	my ( $level, $found ) = @_;
-	for my $e (@$level) {
-		my $url = $e->{URL} || $e->{url} || '';
-		push @$found, { name => $e->{text}, url => $url, cover => $e->{icon} }
-			if ( $e->{type} || '' ) eq 'audio' && $url =~ m{\Ahttps?:} && defined $e->{text};
-		_stations( $e->{outline}, $found ) if $e->{outline};
-	}
-	return $found;
-}
-
-sub choicesQuery {
-	my $request = shift;
-
-	if ( $request->isNotQuery( [ ['cassette'], ['choices'] ] ) ) {
-		$request->setStatusBadDispatch();
-		return;
-	}
-
-	my $kind   = $request->getParam('kind')   // '';
-	my $search = $request->getParam('search') // '';
-	$search =~ s/^\s+|\s+$//g;
-	my @all;
-
-	if ( $kind eq 'albums' ) {
-		# not Lyrion's own search: it knows the titles only; and its "newest" stops at a number set in Lyrion
-		my $r = _ask( undef, 'albums', 0, 99999, 'tags:laj' );
-		@all = map { { name => $_->{album}, by => $_->{artist}, url => $_->{favorites_url}, cover => _picture($_) } } @{ $r->{albums_loop} || [] };
-	}
-	elsif ( $kind eq 'playlists' ) {
-		@all = map { { name => $_->{playlist}, url => $_->{url} } } grep { ( $_->{url} || '' ) !~ $QUEUE }
-			@{ _ask( undef, 'playlists', 0, 9999, 'tags:u' )->{playlists_loop} || [] };
-	}
-	elsif ( $kind eq 'stations' ) {
-		my $fav = eval { require Slim::Utils::Favorites; Slim::Utils::Favorites->new };
-		@all = @{ _stations( $fav && $fav->can('toplevel') ? $fav->toplevel || [] : [], [] ) };
-	}
-	else {
-		$request->setStatusBadParams();
-		return;
-	}
-
-	@all = grep { length( $_->{url} // '' ) && length( $_->{name} // '' ) } @all;
-	if ( my @words = grep { length } map { Plugins::Cassette::Finds::_plain($_) } split /\s+/, $search ) {
-		@all = grep {
-			my $text = join ' ', map { Plugins::Cassette::Finds::_plain($_) } split /\s+/, $_->{name} . ' ' . ( $_->{by} // '' );
-			!grep { index( $text, $_ ) < 0 } @words;
-		} @all;
-	}
-
-	$request->addResult( 'count', scalar @all );
-	my $n = 0;
-	for my $c (@all) {
-		$request->addResultLoop( 'choices_loop', $n, $_, $c->{$_} ) for grep { defined $c->{$_} } sort keys %$c;
-		$n++;
-	}
 	$request->setStatusDone();
 }
 

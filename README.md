@@ -7,7 +7,7 @@ A plugin for [Lyrion Music Server](https://lyrion.org). The Cassette applet show
 - **Screen:** how long the cassette stays after a stop; then the screensaver chosen on the player under "When stopped" comes (a clock, for example), or black
 
 - **Lights** (only with LED rings and their microcontroller, as in the author's boombox): which effects the EJECT key steps through, each with its own colours; brightness, movement and speed
-- **Presets** (only with the boombox's keys): what CrO2 and NORMAL play; save the song or the queue, or choose an album, a playlist or a radio station from the favourites
+- **Presets** (only with the boombox's keys): what CrO2 and NORMAL play; save the song or the queue, or choose an album, a playlist, a song or a radio station in Material Skin's own browsing
 
 A choice takes effect at once, there is no Save button. English, German and Dutch.
 

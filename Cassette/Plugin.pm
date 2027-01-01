@@ -40,7 +40,7 @@ package Plugins::Cassette::Plugin;
 #   cassette found | finds
 #       songs recognised on the radio, into the playlist "Radio finds": see Finds.pm.
 #
-#   cassette presets | setpreset | choices
+#   cassette presets | setpreset
 #       the preset keys CrO2 and NORMAL: see Presets.pm.
 #
 # The lights (LED rings) need version 2 of the applet and its Pico.
@@ -183,7 +183,6 @@ sub initPlugin {
 	require Plugins::Cassette::Presets;
 	Slim::Control::Request::addDispatch( [ 'cassette', 'presets' ],   [ 0, 1, 1, \&Plugins::Cassette::Presets::presetsQuery ] );
 	Slim::Control::Request::addDispatch( [ 'cassette', 'setpreset' ], [ 0, 0, 1, \&Plugins::Cassette::Presets::setpresetCommand ] );
-	Slim::Control::Request::addDispatch( [ 'cassette', 'choices' ],   [ 0, 1, 1, \&Plugins::Cassette::Presets::choicesQuery ] );
 
 	# Levels that came before a restart: their beats, once Lyrion has settled
 	Slim::Utils::Timers::setTimer( undef, time() + 60, \&Plugins::Cassette::Beats::start );
@@ -196,7 +195,7 @@ sub initPlugin {
 	$class->SUPER::initPlugin(@_);
 }
 
-# Material Skin: a button in its player settings (html/material.js)
+# Material Skin: a button in its player settings, choosing for a preset key (html/material.js)
 sub postinitPlugin {
 	my $class = shift;
 
