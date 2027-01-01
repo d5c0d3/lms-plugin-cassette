@@ -4,14 +4,14 @@
 		<title lang="EN">d5c0d3 plug-in repository</title>
 	</details>
 	<plugins>
-		<plugin name="Cassette" version="1.0.0b30" minTarget="8.4" maxTarget="*">
+		<plugin name="Cassette" version="1.0.0b31" minTarget="8.4" maxTarget="*">
 			<title lang="EN">Cassette</title>
 			<desc lang="EN">Settings for the Cassette applet, the cassette on the screen of a Jivelite player.</desc>
 			<creator>d5c0d3</creator>
 			<category>tools</category>
-			<url>https://raw.githubusercontent.com/d5c0d3/lms-plugin-cassette/v1-buildout/dist/Cassette_1_0_0b30.zip</url>
+			<url>https://raw.githubusercontent.com/d5c0d3/lms-plugin-cassette/v1-buildout/dist/Cassette_1_0_0b31.zip</url>
 			<link>https://github.com/d5c0d3/lms-plugin-cassette</link>
-			<sha>47d1e559258ea1c276ea953b1fe3401f93745f53</sha>
+			<sha>eea7701428cc54a832a4867b050d38c7097df198</sha>
 		</plugin>
 	</plugins>
 </extensions>
