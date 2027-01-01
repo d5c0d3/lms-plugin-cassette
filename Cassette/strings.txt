@@ -803,52 +803,27 @@ PLUGIN_CASSETTE_PRE_SAVING
 	EN	Saving ...
 	NL	Wordt opgeslagen ...
 
-PLUGIN_CASSETTE_PRE_FOR
-	DE	Für Preset #%1
-	EN	For preset #%1
-	NL	Voor preset #%1
+PLUGIN_CASSETTE_PRE_CHOOSING
+	DE	Für Preset %1 auswählen
+	EN	Choose for preset %1
+	NL	Kies voor preset %1
 
-PLUGIN_CASSETTE_PRE_PLAYLISTS
-	DE	Playlists
-	EN	Playlists
-	NL	Playlists
+PLUGIN_CASSETTE_PRE_ASK
+	DE	Preset %1 ersetzen?
+	EN	Replace preset %1?
+	NL	Preset %1 vervangen?
 
-PLUGIN_CASSETTE_PRE_STATIONS
-	DE	Sender
-	EN	Stations
-	NL	Zenders
+PLUGIN_CASSETTE_PRE_NOW
+	DE	Jetzt: %1
+	EN	Now: %1
+	NL	Nu: %1
 
-PLUGIN_CASSETTE_PRE_SEARCH
-	DE	Suchen
-	EN	Search
-	NL	Zoeken
+PLUGIN_CASSETTE_PRE_NEW
+	DE	Neu: %1
+	EN	New: %1
+	NL	Nieuw: %1
 
-PLUGIN_CASSETTE_PRE_NOTHING
-	DE	Nichts gefunden.
-	EN	Nothing found.
-	NL	Niets gevonden.
-
-PLUGIN_CASSETTE_PRE_NOSTATIONS
-	DE	Hier stehen die Radiosender aus den Lyrion-Favoriten; noch sind keine da.
-	EN	The radio stations among Lyrion's favourites show here; there are none yet.
-	NL	Hier staan de radiozenders uit de favorieten van Lyrion; er zijn er nog geen.
-
-PLUGIN_CASSETTE_PRE_N_ALBUMS
-	DE	Alben in der Lyrion-Bibliothek: %1
-	EN	Albums in Lyrion's library: %1
-	NL	Albums in de bibliotheek van Lyrion: %1
-
-PLUGIN_CASSETTE_PRE_N_PLAYLISTS
-	DE	Playlists in Lyrion: %1
-	EN	Playlists in Lyrion: %1
-	NL	Playlists in Lyrion: %1
-
-PLUGIN_CASSETTE_PRE_N_STATIONS
-	DE	Radiosender in den Lyrion-Favoriten: %1
-	EN	Radio stations among Lyrion's favourites: %1
-	NL	Radiozenders in de favorieten van Lyrion: %1
-
-PLUGIN_CASSETTE_PRE_N_FOUND
-	DE	Gefunden: %1
-	EN	Found: %1
-	NL	Gevonden: %1
+PLUGIN_CASSETTE_PRE_MATERIAL
+	DE	Album, Playlist, Stück oder Radiosender auswählen: diese Seite in Material Skin öffnen. Nach einem Update Material einmal neu laden.
+	EN	To choose an album, a playlist, a song or a radio station, open this page in Material Skin. After an update, reload Material once.
+	NL	Een album, playlist, nummer of radiozender kiezen: open deze pagina in Material Skin. Laad Material na een update één keer opnieuw.

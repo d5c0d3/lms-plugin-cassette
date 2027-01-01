@@ -436,7 +436,8 @@ try:
         t.until("document.querySelector('#settings')?.hidden === false")
         t.js("$('tab-presets').click()")
         check("presets: both empty", t.until(cards, "Empty/|Empty/", 5), "Empty/|Empty/")
-        check("no music: nothing to save", t.js("[...document.querySelectorAll('.preset button')].map(b => +b.disabled).join('')"), "110110")
+        check("no music: nothing to save", t.js("[...document.querySelectorAll('.preset button')].map(b => +b.disabled).join('')"), "1111")
+        check("outside Material: no Choose, a hint", (t.js("document.querySelectorAll('[data-do=choose]').length"), t.js("$('preMaterial').hidden")), (0, False))
         lyrion("playlist", "play", song["Jezebel $& <b>"], player=me)
         t.until("pre.songs", 1, 6)
         t.js(press % (1, "song"))
@@ -459,35 +460,93 @@ try:
         t.until("pre.title === 'Crying' || pre.title === 'Aeroplane'", True, 6)
         t.js(press % (2, "queue"))
         check("a queue of one album: the album's name", t.until(cards, "Party ä/Queue, 2 songs|Debut/Queue, 2 songs", 8), "Party ä/Queue, 2 songs|Debut/Queue, 2 songs")
-        # choosing
-        rows = "[...document.querySelectorAll('.row')].map(b => b.innerText.replace('\\n', '/')).sort().join('|')"
-        t.js(press % (2, "choose"))
-        want = 'Best "Of" & More/Sade|Debut/Björk|Dummy/Portishead'
-        check("choose: the albums", t.until(rows, want, 5), want)
-        t.picture("presets-choose.png")
-        t.js("$('find').value = 'porti'; $('find').dispatchEvent(new Event('input', {bubbles: true}))")
-        check("search by the artist", t.until(rows, "Dummy/Portishead", 5), "Dummy/Portishead")
-        t.js("$('find').value = 'deb bjork'; $('find').dispatchEvent(new Event('input', {bubbles: true}))")
-        check("search, words of both, without the accent", (t.until(rows, "Debut/Björk", 5), t.js("$('preSays').innerText")), ("Debut/Björk", "Found: 1"))
-        lyrion("pref", "browseagelimit", "1")          # Lyrion's limit for "newest" does not count here
-        t.js("$('find').value = ''; $('find').dispatchEvent(new Event('input', {bubbles: true}))")
-        check("all albums again", (t.until(rows, want, 5), t.js("$('preSays').innerText")), (want, "Albums in Lyrion's library: 3"))
-        t.js("$('find').value = ''; document.querySelector('#preKind [data-value=stations]').click()")
-        check("stations: only those", t.until(rows, "Test FM", 5), "Test FM")
-        t.js("document.querySelector('#preKind [data-value=playlists]').click()")
-        check("playlists, without the box's own", t.until(rows, "Party ä", 5), "Party ä")
-        t.js("document.querySelector('.row').click()")
-        check("a full key asks here too", (t.js("document.querySelector('.sure').innerText"), t.js("$('preKeys').hidden")), ("Replace it with “Party ä”?", False))
-        t.js(press % (2, "replace"))
-        check("an existing playlist: its own name", t.until(cards, "Party ä/Queue, 2 songs|Party ä/Playlist, 2 songs", 8), "Party ä/Queue, 2 songs|Party ä/Playlist, 2 songs")
-        t.js(press % (2, "choose")); t.js("document.querySelector('#preKind [data-value=albums]').click()"); t.until(rows, want, 5)
-        t.js("[...document.querySelectorAll('.row')].find(b => b.innerText.startsWith('Best')).click()"); t.js(press % (2, "replace"))
+        # choosing, in Material's own browsing
+        settled = lambda: t.until("cv.isTop && !cv.fetchingItem", True, 5)
+        cards2 = cards.replace("document.", "page().document.")
+        lyrion("pref", "wizardDone", "1")
+        t.js("localStorage.setItem('cassetteTab', 'presets')")
+        t.send("Page.navigate", url=BASE + "/material/?player=" + me)
+        there = t.until("!!window.cassetteChoose && !!document.querySelector('#app')?.__vue__?.$store.state.player && !!document.querySelector('.lms-toolbar')", True, 12)
+        if not there:
+            t.picture("choose-page.png")
+            sys.exit("FAIL  Material did not open")
+        time.sleep(1)
+        t.js("""window.page = () => [...document.querySelectorAll('iframe')].map(f => f.contentWindow).find(w => w.document.getElementById('preCards'));
+            window.cv = (function f(v) { if (v.fetchItems && v.itemMenu && v.goHome) return v; for (const c of v.$children) { const r = f(c); if (r) return r; } })(document.querySelector('#app').__vue__);
+            window.strip = () => document.getElementById('cassette-choosing');
+            window.asks = () => [...document.querySelectorAll('.v-dialog--active')].map(d => d.innerText).find(x => x.includes('Now:')) || '';
+            window.answer = w => [...document.querySelectorAll('.v-dialog--active button')].find(b => b.innerText.trim().toLowerCase() === w).click();
+            window.item = name => cv.items.findIndex(i => i.title.startsWith(name));
+            // as a finger would: the row on the screen, in a list or as a cover
+            window.touch = name => { const e = [...document.querySelectorAll('#browse-view .lms-list-item, #browse-view .image-grid-item, #browse-view .v-list__tile')]
+                .filter(e => { const r = e.getBoundingClientRect(); return r.width && r.y > -50 && r.y < innerHeight; }).find(e => e.innerText.trim().startsWith(name));
+                if (!e) return 'no ' + name; const r = e.getBoundingClientRect(); document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 3).click(); return 'ok'; };
+            window.fetch1 = (title, command, params) => { cv.fetchItems({command, params}, {id: 'test:' + title, title, stdItem: undefined}); };
+            bus.$emit('dlg.open', 'iframe', '/plugins/Cassette/index.html?id=' + encodeURIComponent('%s'), 'Cassette', undefined, 2); 0""" % me)
+        was = "Party ä/Queue, 2 songs|Debut/Queue, 2 songs"
+        check("the page in Material", t.until("page() ? " + cards2 + " : ''", was, 8), was)
+        t.picture("choose-page.png")
+        start = lambda key: (t.js("page().document.querySelector('[data-key=\"%d\"][data-do=choose]').click()" % key), t.until("!!strip() && !page()", True, 5), settled())
+        start(2)
+        check("Choose: page closed, strip, browsing at its start", (t.js("strip()?.innerText.replace(/\\s+/g, ' ')"), t.js("!page()"), t.js("cv.isTop")), ("voicemail Choose for preset #2 (NORMAL) Cancel", True, True))
+        check("the strip covers the bar", t.js("(b => strip().contains(document.elementFromPoint(b.x + 20, b.y + b.height / 2)))(document.querySelector('.lms-toolbar').getBoundingClientRect())"), True)
+        t.picture("choose-home.png")
+
+        def albums():
+            t.js("fetch1('Albums', ['albums'], ['tags:jlays', 'sort:album'])")
+            t.until("item('Dummy') >= 0 && !cv.fetchingItem", True, 5)
+            time.sleep(.6)
+        albums()
+        check("tap an album: a question", (t.js("touch('Best')"), t.until("asks().includes('New: Best \"Of\" & More') && asks().includes('Now: Debut') && asks().includes('#2 (NORMAL)')", True, 5)), ("ok", True))
+        t.picture("choose-asks.png")
+        t.js("answer('cancel')"); time.sleep(.6)
+        check("cancel there: nothing changed, still choosing", (on_key(2)["text"], t.js("!!strip()"), t.js("item('Dummy') >= 0")), ("Debut", True, True))
+        t.js("touch('Best')"); t.until("!!asks()", True, 5); t.js("answer('replace')")
         want = 'Party ä/Queue, 2 songs|Best "Of" & More/Album, Sade'
-        check("an album", t.until(cards, want, 8), want)
-        t.picture("presets.png")
+        check("replace: saved, and the page is back", (t.until("page() ? " + cards2 + " : ''", want, 8), t.js("!strip()")), (want, True))
+        t.picture("choose-back.png")
         lyrion("button", "preset_3.single", player=me)
         time.sleep(1.5)
         check("... the key plays it", [x["title"] for x in lyrion("status", 0, 9, player=me)["playlist_loop"]], ["Jezebel $& <b>"])
+
+        # the text under a cover, a song, a playlist, a station; then on an empty key, which does not ask
+        start(1); albums()
+        t.js("cv.itemMenu(cv.items[item('Dummy')], item('Dummy'), new MouseEvent('click'))")
+        check("the menu of an album: taken as a tap", (t.until("asks().includes('New: Dummy')", True, 5), t.js("cv.menu.show")), (True, False))
+        t.js("answer('cancel')"); time.sleep(.5)
+        t.js("cv.itemAction(PLAY_ACTION, cv.items[item('Dummy')], item('Dummy'), new MouseEvent('click'))")
+        check("its play button too", t.until("asks().includes('New: Dummy')", True, 5), True)
+        t.js("answer('cancel')"); time.sleep(.5)
+        check("... and nothing else plays", lyrion("status", 0, 9, player=me)["playlist_tracks"], 1)
+        t.js("fetch1('Artists', ['artists'], ['tags:s'])"); t.until("item('Portishead') >= 0", True, 5); time.sleep(.6)
+        t.js("touch('Portishead')")
+        check("an artist opens", (t.until("item('Dummy') >= 0", True, 5), t.js("asks()"), t.js("!!strip()")), (True, "", True))
+        t.js("strip().querySelector('button').click()")
+        check("cancel on the strip: the page, nothing changed", (t.until("page() ? " + cards2 + " : ''", want, 8), t.js("!strip()")), (want, True))
+
+        def choose(key, title, command, params, name):
+            lyrion("playerpref", "presets", [], player=me)
+            start(key)
+            t.js(f"fetch1({json.dumps(title)}, {json.dumps(command)}, {json.dumps(params)})")
+            t.until(f"item({json.dumps(name)}) >= 0 && !cv.fetchingItem", True, 5); time.sleep(.6)
+            tap = t.js(f"touch({json.dumps(name)})")
+            t.until("!!page()", True, 6)
+            return tap, {k: on_key(key).get(k) for k in ("URL", "text", "type")}
+        check("a song, on an empty key at once", choose(1, "Songs", ["tracks"], ["tags:gald", "sort:title"], "Jezebel"), ("ok", {"URL": song["Jezebel $& <b>"], "text": "Jezebel $& <b>", "type": "audio"}))
+        lists_url = [x["url"] for x in lyrion("playlists", 0, 9, "tags:u")["playlists_loop"] if x["id"] == new][0]
+        check("a playlist", choose(2, "Playlists", ["playlists"], ["tags:su"], "Party"), ("ok", {"URL": lists_url, "text": "Party ä", "type": "playlist"}))
+        check("a station", choose(1, "Favourites", ["favorites", "items"], ["menu:favorites", "menu:1"], "Test FM"), ("ok", {"URL": "http://example.invalid/radio", "text": "Test FM", "type": "audio"}))
+        t.js("bus.$emit('iframe-close'); 0"); start_over = t.js("cassetteChoose('%s', 'Test box', 2, 'NORMAL')" % me); t.until("!!strip()", True, 5)
+        t.js("cv.click({title: 'Old', id: 'x', url: 'https://www.mysqueezebox.com:443/api/deezer/v1/opml/playlist?id=1', isPinned: true}, 0, {clientX: 9, clientY: 9}); 0"); time.sleep(1)
+        check("an address of the ended mysqueezebox.com is not taken", (start_over, t.js("!!strip()"), on_key(2)), (True, True, {}))
+        t.js("cv.menu.show = false; strip().querySelector('button').click(); 0"); t.until("!!page()", True, 5); time.sleep(.4)
+        t.js("bus.$emit('iframe-close'); 0"); albums(); t.js("touch('Dummy')")
+        check("afterwards a tap opens an album as always", (t.until("item('Roads') >= 0 || cv.items.some(i => /Roads/.test(i.title))", True, 5), on_key(2)), (True, {}))
+        check("no script errors: Material", t.errors, [])
+        t.send("Page.navigate", url=BASE + "/plugins/Cassette/index.html")
+        t.until("document.querySelector('#settings')?.hidden === false")
+        t.js("$('tab-presets').click()"); t.until("document.querySelectorAll('.preset').length", 2, 5)
+        t.picture("presets.png")
         check("nothing wider than the phone: presets", t.js("document.documentElement.scrollWidth"), 412)
         def refused(*cmd):
             try:
@@ -672,7 +731,10 @@ try:
         inner = "document.getElementById('cassettePage').contentDocument.querySelector('%s')"
         check("the front of the box there too, without a second name", (t.js((inner % "#box") + ".offsetHeight > 80"), t.js((inner % "#top") + ".offsetHeight")), (True, 0))
         check("... in line with the settings below", t.js((inner % "#hero") + ".getBoundingClientRect().left === " + (inner % "#tabs") + ".getBoundingClientRect().left"), True)
-        check("the frame is as high as its content", t.js("(f => f.offsetHeight >= f.contentDocument.documentElement.scrollHeight)(document.getElementById('cassettePage'))"), True)
+        high = "(f => f.offsetHeight >= f.contentDocument.documentElement.scrollHeight %s)(document.getElementById('cassettePage'))"
+        t0, soon = time.time(), t.js(high % "|| [f.offsetHeight, f.contentDocument.documentElement.scrollHeight].join()")
+        check("the frame is as high as its content", t.until(high % "", True, 3), True)        # it grows a moment after the page has loaded
+        print(f"      at once: {soon}, right after {time.time() - t0:.2f} s")
         t.picture("in-settings.png")
         check("no script errors", t.errors, [])
 finally:
